@@ -57,3 +57,16 @@ test("cells list by position and round-trip their options", async () => {
   await ws.deleteCell("c1");
   expect((await ws.listCells()).map((cell) => cell.id)).toEqual(["c2"]);
 });
+
+test("the notebook title starts unset and persists across instances", async () => {
+  counter += 1;
+  const name = `test-workspace-${counter}`;
+  const ws = createWorkspace(name);
+  expect(await ws.getTitle()).toBeUndefined();
+
+  await ws.setTitle("Week 4 — interactions");
+  expect(await ws.getTitle()).toBe("Week 4 — interactions");
+
+  const again = createWorkspace(name);
+  expect(await again.getTitle()).toBe("Week 4 — interactions");
+});

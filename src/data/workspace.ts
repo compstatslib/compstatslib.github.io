@@ -31,9 +31,15 @@ export interface AnalysisCell {
 
 export type NotebookCell = TextCell | AnalysisCell;
 
+interface MetaEntry {
+  readonly key: string;
+  readonly value: string;
+}
+
 type WorkspaceDb = Dexie & {
   datasets: EntityTable<StoredDataset, "id">;
   cells: EntityTable<NotebookCell, "id">;
+  meta: EntityTable<MetaEntry, "key">;
 };
 
 export interface Workspace {
@@ -45,6 +51,8 @@ export interface Workspace {
   putCell(cell: NotebookCell): Promise<void>;
   listCells(): Promise<NotebookCell[]>;
   deleteCell(id: string): Promise<void>;
+  getTitle(): Promise<string | undefined>;
+  setTitle(title: string): Promise<void>;
 }
 
 /**
@@ -54,7 +62,7 @@ export interface Workspace {
  */
 export function createWorkspace(name = "compstats"): Workspace {
   const db = new Dexie(name) as WorkspaceDb;
-  db.version(1).stores({ datasets: "id, createdAt", cells: "id, position" });
+  db.version(1).stores({ datasets: "id, createdAt", cells: "id, position", meta: "key" });
 
   return {
     async saveDataset(dataset) {
@@ -74,6 +82,12 @@ export function createWorkspace(name = "compstats"): Workspace {
     listCells: () => db.cells.orderBy("position").toArray(),
     async deleteCell(id) {
       await db.cells.delete(id);
+    },
+    async getTitle() {
+      return (await db.meta.get("title"))?.value;
+    },
+    async setTitle(title) {
+      await db.meta.put({ key: "title", value: title });
     },
   };
 }
