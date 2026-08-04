@@ -1,0 +1,59 @@
+import { expect, test } from "bun:test";
+import { createWorkspace, type Workspace } from "./workspace";
+
+let counter = 0;
+function freshWorkspace(): Workspace {
+  counter += 1;
+  return createWorkspace(`test-workspace-${counter}`);
+}
+
+test("a dataset round-trips, NaN included", async () => {
+  const ws = freshWorkspace();
+  await ws.saveDataset({
+    id: "d1",
+    name: "cars.csv",
+    source: "import",
+    createdAt: 1000,
+    frame: { x: [1, NaN, 3], label: ["a", "b", "c"] },
+    types: { x: "numeric", label: "categorical" },
+  });
+  const back = await ws.getDataset("d1");
+  expect(back?.name).toBe("cars.csv");
+  expect(back?.frame["x"]).toEqual([1, NaN, 3]);
+  expect(back?.types["label"]).toBe("categorical");
+});
+
+test("datasets list in creation order; rename and delete stick", async () => {
+  const ws = freshWorkspace();
+  const base = { source: "import" as const, frame: { x: [1] }, types: { x: "numeric" as const } };
+  await ws.saveDataset({ id: "b", name: "second", createdAt: 2, ...base });
+  await ws.saveDataset({ id: "a", name: "first", createdAt: 1, ...base });
+  expect((await ws.listDatasets()).map((d) => d.id)).toEqual(["a", "b"]);
+
+  await ws.renameDataset("a", "renamed");
+  expect((await ws.getDataset("a"))?.name).toBe("renamed");
+
+  await ws.deleteDataset("a");
+  expect(await ws.getDataset("a")).toBeUndefined();
+});
+
+test("cells list by position and round-trip their options", async () => {
+  const ws = freshWorkspace();
+  await ws.putCell({ id: "c2", position: 2, kind: "text", text: "Interpretation…" });
+  await ws.putCell({
+    id: "c1",
+    position: 1,
+    kind: "analysis",
+    tool: "scatter3d",
+    datasetId: "d1",
+    options: { x: "wt", y: "hp", z: "mpg", color: "cyl", size: 6 },
+  });
+  const cells = await ws.listCells();
+  expect(cells.map((cell) => cell.id)).toEqual(["c1", "c2"]);
+  const analysis = cells[0]!;
+  if (analysis.kind !== "analysis") throw new Error("expected analysis cell");
+  expect(analysis.options.color).toBe("cyl");
+
+  await ws.deleteCell("c1");
+  expect((await ws.listCells()).map((cell) => cell.id)).toEqual(["c2"]);
+});
