@@ -1,0 +1,83 @@
+import { ref, shallowRef, type Ref } from "vue";
+import type {
+  AnalysisCell,
+  NotebookCell,
+  TextCell,
+  Workspace,
+} from "../data/workspace";
+import type { Scatter3dSpecOptions } from "@compstats/core/3d";
+
+export interface Notebook {
+  readonly title: Ref<string>;
+  readonly cells: Ref<NotebookCell[]>;
+  load(): Promise<void>;
+  setTitle(title: string): Promise<void>;
+  addTextCell(): Promise<TextCell>;
+  addAnalysisCell(datasetId: string, options: Scatter3dSpecOptions): Promise<AnalysisCell>;
+  updateTextCell(id: string, text: string): Promise<void>;
+  deleteCell(id: string): Promise<void>;
+}
+
+/**
+ * The single implicit notebook document (PLAN-001): a reactive view over the
+ * workspace's cell table plus its title. Every mutation writes through to
+ * IndexedDB, so a reload resumes from the same document.
+ */
+export function createNotebook(workspace: Workspace): Notebook {
+  const title = ref("");
+  // shallowRef: cells go back into IndexedDB, and a deep-reactive proxy
+  // cannot be structured-cloned; every mutation replaces the array instead.
+  const cells = shallowRef<NotebookCell[]>([]);
+
+  function nextPosition(): number {
+    return Math.max(0, ...cells.value.map((cell) => cell.position)) + 1;
+  }
+
+  async function append<Cell extends NotebookCell>(cell: Cell): Promise<Cell> {
+    await workspace.putCell(cell);
+    cells.value = [...cells.value, cell];
+    return cell;
+  }
+
+  return {
+    title,
+    cells,
+    async load() {
+      title.value = (await workspace.getTitle()) ?? "";
+      cells.value = await workspace.listCells();
+    },
+    async setTitle(next) {
+      title.value = next;
+      await workspace.setTitle(next);
+    },
+    addTextCell() {
+      return append({
+        id: crypto.randomUUID(),
+        position: nextPosition(),
+        kind: "text",
+        text: "",
+      });
+    },
+    addAnalysisCell(datasetId, options) {
+      return append({
+        id: crypto.randomUUID(),
+        position: nextPosition(),
+        kind: "analysis",
+        tool: "scatter3d",
+        datasetId,
+        options,
+      });
+    },
+    async updateTextCell(id, text) {
+      const cell = cells.value.find((c) => c.id === id);
+      if (cell?.kind !== "text") return;
+      const updated: TextCell = { ...cell, text };
+      await workspace.putCell(updated);
+      cells.value = cells.value.map((c) => (c.id === id ? updated : c));
+    },
+    async deleteCell(id) {
+      await workspace.deleteCell(id);
+      cells.value = cells.value.filter((c) => c.id !== id);
+    },
+  };
+}
