@@ -115,11 +115,7 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.scatter3d-card {
-  border: 1px solid #d0d5da;
-  border-radius: 8px;
-  padding: 12px;
-}
+/* Chrome (border, padding, header) belongs to the hosting card. */
 .controls {
   display: flex;
   flex-wrap: wrap;
