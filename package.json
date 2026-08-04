@@ -17,6 +17,7 @@
     "@compstats/core": "link:@compstats/core",
     "dexie": "^4.0.0",
     "papaparse": "^5.4.0",
+    "plotly.js-dist-min": "^3.7.0",
     "vue": "^3.5.0"
   },
   "devDependencies": {
