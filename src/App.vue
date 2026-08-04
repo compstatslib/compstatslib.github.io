@@ -7,6 +7,7 @@ import { createWorkspace } from "./data/workspace";
 import { createNotebook } from "./notebook/notebook";
 import { createDatasetList } from "./data/useDatasets";
 import { createImportFlow } from "./data/importFlow";
+import { createPersistenceGuard } from "./data/persistence";
 import { demoDatasets, type DemoDataset } from "./data/demos";
 import { defaultScatter3dOptions } from "./tools/scatter3d";
 import TextCellView from "./components/TextCellView.vue";
@@ -24,6 +25,10 @@ const demos = demoDatasets();
 const drawerOpen = ref(true);
 const importing = ref(false);
 
+// First save of any kind asks the browser for durable storage (3.4, D2);
+// the answer is advisory, so the save never waits on it.
+const ensurePersisted = createPersistenceGuard();
+
 onMounted(async () => {
   await notebook.load();
   await datasetList.refresh();
@@ -35,20 +40,28 @@ async function startImport(file: File): Promise<void> {
 }
 
 async function commitImport(): Promise<void> {
+  void ensurePersisted();
   await importFlow.commit();
   await datasetList.refresh();
   importing.value = false;
 }
 
 async function addDemo(demo: DemoDataset): Promise<void> {
+  void ensurePersisted();
   await importFlow.commitDemo(demo);
   await datasetList.refresh();
 }
 
-async function addAnalysis(datasetId: string): Promise<void> {
+async function addText(at?: number): Promise<void> {
+  void ensurePersisted();
+  await notebook.addTextCell(at);
+}
+
+async function addAnalysis(datasetId: string, at?: number): Promise<void> {
   const dataset = datasetList.datasets.value.find((d) => d.id === datasetId);
   if (!dataset) return;
-  await notebook.addAnalysisCell(datasetId, defaultScatter3dOptions(dataset.frame));
+  void ensurePersisted();
+  await notebook.addAnalysisCell(datasetId, defaultScatter3dOptions(dataset.frame), at);
 }
 </script>
 
@@ -93,26 +106,38 @@ async function addAnalysis(datasetId: string): Promise<void> {
           @cancel="importing = false"
         />
 
-        <template v-for="cell in notebook.cells.value" :key="cell.id">
+        <template v-for="(cell, index) in notebook.cells.value" :key="cell.id">
+          <AddCellBar
+            compact
+            :datasets="datasetList.datasets.value"
+            @add-text="addText(index)"
+            @add-analysis="(datasetId) => addAnalysis(datasetId, index)"
+          />
           <TextCellView
             v-if="cell.kind === 'text'"
             :cell="cell"
+            :first="index === 0"
+            :last="index === notebook.cells.value.length - 1"
             @save="notebook.updateTextCell"
             @remove="notebook.deleteCell"
+            @move="notebook.moveCell"
           />
           <AnalysisCellView
             v-else
             :cell="cell"
             :datasets="datasetList.datasets.value"
+            :first="index === 0"
+            :last="index === notebook.cells.value.length - 1"
             @remove="notebook.deleteCell"
             @patch="notebook.updateAnalysisCell"
+            @move="notebook.moveCell"
           />
         </template>
 
           <AddCellBar
             :datasets="datasetList.datasets.value"
-            @add-text="notebook.addTextCell"
-            @add-analysis="addAnalysis"
+            @add-text="addText()"
+            @add-analysis="(datasetId) => addAnalysis(datasetId)"
           />
         </div>
       </main>

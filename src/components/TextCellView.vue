@@ -3,11 +3,13 @@
 import { nextTick, onMounted, ref, watch } from "vue";
 import { renderMarkdown } from "../notebook/markdown";
 import type { TextCell } from "../data/workspace";
+import CellToolbar from "./CellToolbar.vue";
 
-const props = defineProps<{ cell: TextCell }>();
+const props = defineProps<{ cell: TextCell; first?: boolean; last?: boolean }>();
 const emit = defineEmits<{
   save: [id: string, text: string];
   remove: [id: string];
+  move: [id: string, direction: "up" | "down"];
 }>();
 
 const editing = ref(props.cell.text === "");
@@ -49,7 +51,13 @@ function close(): void {
     ></textarea>
     <!-- Q9: local-only self-XSS surface; sanitize before sharing ships. -->
     <div v-else class="preview" @click="open" v-html="renderMarkdown(cell.text)"></div>
-    <button class="ghost remove" title="Delete cell" @click="emit('remove', cell.id)">✕</button>
+    <CellToolbar
+      :first="first"
+      :last="last"
+      @up="emit('move', cell.id, 'up')"
+      @down="emit('move', cell.id, 'down')"
+      @remove="emit('remove', cell.id)"
+    />
   </div>
 </template>
 
@@ -57,8 +65,12 @@ function close(): void {
 .text-cell {
   position: relative;
 }
-.text-cell:hover .remove,
-.text-cell:focus-within .remove {
+.text-cell :deep(.cell-toolbar) {
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.text-cell:hover :deep(.cell-toolbar),
+.text-cell:focus-within :deep(.cell-toolbar) {
   opacity: 1;
 }
 textarea {
@@ -95,25 +107,5 @@ textarea {
   background: var(--fill-lite);
   border-radius: 4px;
   padding: 1px 4px;
-}
-.remove {
-  position: absolute;
-  top: 2px;
-  right: -30px;
-  opacity: 0;
-  transition: opacity 0.15s;
-}
-.ghost {
-  border: none;
-  background: none;
-  color: var(--ink2);
-  font-size: 13px;
-  cursor: pointer;
-  padding: 4px 6px;
-  border-radius: 4px;
-}
-.ghost:hover {
-  background: var(--fill-lite);
-  color: var(--error-ink);
 }
 </style>

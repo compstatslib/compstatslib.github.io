@@ -6,11 +6,18 @@ import { computed } from "vue";
 import type { AnalysisCell, StoredDataset } from "../data/workspace";
 import type { AnalysisCellChanges } from "../notebook/notebook";
 import Scatter3dCard from "./Scatter3dCard.vue";
+import CellToolbar from "./CellToolbar.vue";
 
-const props = defineProps<{ cell: AnalysisCell; datasets: StoredDataset[] }>();
+const props = defineProps<{
+  cell: AnalysisCell;
+  datasets: StoredDataset[];
+  first?: boolean;
+  last?: boolean;
+}>();
 const emit = defineEmits<{
   remove: [id: string];
   patch: [id: string, changes: AnalysisCellChanges];
+  move: [id: string, direction: "up" | "down"];
 }>();
 
 const SIZES = [
@@ -50,8 +57,14 @@ function rebind(event: Event): void {
           {{ size.label }}
         </button>
       </span>
-      <button class="ghost" title="Delete cell" @click="emit('remove', cell.id)">✕</button>
     </header>
+    <CellToolbar
+      :first="first"
+      :last="last"
+      @up="emit('move', cell.id, 'up')"
+      @down="emit('move', cell.id, 'down')"
+      @remove="emit('remove', cell.id)"
+    />
     <Scatter3dCard
       v-if="dataset"
       :frame="dataset.frame"
@@ -68,10 +81,19 @@ function rebind(event: Event): void {
 
 <style scoped>
 .analysis-cell {
+  position: relative;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 8px;
   padding: 12px;
+}
+.analysis-cell :deep(.cell-toolbar) {
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.analysis-cell:hover :deep(.cell-toolbar),
+.analysis-cell:focus-within :deep(.cell-toolbar) {
+  opacity: 1;
 }
 header {
   display: flex;
@@ -118,9 +140,6 @@ header {
 .ghost.active {
   background: var(--fill);
   color: var(--ink);
-}
-.ghost[title="Delete cell"]:hover {
-  color: var(--error-ink);
 }
 .error {
   font-size: 14px;
