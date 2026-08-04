@@ -4,7 +4,7 @@
 // survives a control change (uirevision).
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue";
 import { plotScatter3d } from "@compstats/core/3d";
-import type { Scatter3dHandle } from "@compstats/core/3d";
+import type { PlotlyRelayoutUpdate, Scatter3dHandle } from "@compstats/core/3d";
 import type { DataFrame } from "@compstats/core";
 import {
   canPlotScatter3d,
@@ -40,6 +40,12 @@ async function draw() {
       size: Number(config.size),
       opacity: Number(config.opacity),
     });
+    // Tint the 3D viewport so its clipping bounds are visible against the
+    // white page. The library's plot options and PlotlyRelayoutUpdate type
+    // expose no background settings yet (PLAN-001 Q8), hence the cast.
+    await handle.plotly.relayout(surface.value, {
+      "scene.bgcolor": "#eef3f6",
+    } as unknown as PlotlyRelayoutUpdate);
     note.value = handle.note;
     error.value = null;
   } catch (cause) {
