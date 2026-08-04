@@ -65,6 +65,24 @@ yet). When package.json exists, the conventional commands are `bun install`,
 `bun test`, `bun run dev`, `bun run typecheck`, `bun run build` — mirror the
 script names used in `../compstatslib-ts`.
 
+## Agent delegation
+
+When spawning subagents or workflows, match model tier to task: the session's
+model (whatever it is) orchestrates; Fable for complex or risky coding; Opus
+for routine coding; Sonnet (or even Haiku) for non-coding tasks such as
+comments, docs, or searching.
+
+## Prose style
+
+Use the `write-ste` skill when writing or revising prose (README, docs, PR
+descriptions, error messages, release notes): STE-flavored mode for general
+prose, strict mode for procedures and safety-critical text.
+
+## Design sketches
+
+UI sketches and design docs are local HTML files in `.claude/plans/` (user
+preference), not cloud artifacts, so they sync with the plans via Sideways.
+
 ## Plans
 
 Planning and working docs live in `.claude/plans/` (gitignored; synced across
