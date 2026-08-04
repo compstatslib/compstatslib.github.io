@@ -1,28 +1,67 @@
 <script setup lang="ts">
-// An analysis card in the document. Phase 2 renders the spike scatter card
-// on the referenced dataset; per-card config persistence lands in 3.1a/3.2.
+// An analysis card in the document: header (dataset picker, viewport-size
+// presets, delete) around the scatter card. Option and dataset changes go up
+// as a patch for the notebook controller to persist (PLAN-001 tasks 3.1a/3.2).
 import { computed } from "vue";
 import type { AnalysisCell, StoredDataset } from "../data/workspace";
+import type { AnalysisCellChanges } from "../notebook/notebook";
 import Scatter3dCard from "./Scatter3dCard.vue";
 
 const props = defineProps<{ cell: AnalysisCell; datasets: StoredDataset[] }>();
-const emit = defineEmits<{ remove: [id: string] }>();
+const emit = defineEmits<{
+  remove: [id: string];
+  patch: [id: string, changes: AnalysisCellChanges];
+}>();
+
+const SIZES = [
+  { label: "S", height: 300 },
+  { label: "M", height: 420 },
+  { label: "L", height: 600 },
+];
+const DEFAULT_HEIGHT = 420;
 
 const dataset = computed(() =>
   props.datasets.find((candidate) => candidate.id === props.cell.datasetId),
 );
+
+function rebind(event: Event): void {
+  emit("patch", props.cell.id, { datasetId: (event.target as HTMLSelectElement).value });
+}
 </script>
 
 <template>
   <section class="analysis-cell">
     <header>
-      <span class="tag">3D scatter · {{ dataset?.name ?? "missing dataset" }}</span>
+      <span class="tag">3D scatter ·</span>
+      <select class="dataset" :value="cell.datasetId" @change="rebind">
+        <option v-if="!dataset" :value="cell.datasetId">missing dataset</option>
+        <option v-for="d in datasets" :key="d.id" :value="d.id">{{ d.name }}</option>
+      </select>
+      <span class="spacer"></span>
+      <span class="sizes">
+        <button
+          v-for="size in SIZES"
+          :key="size.label"
+          class="ghost"
+          :class="{ active: (cell.height ?? DEFAULT_HEIGHT) === size.height }"
+          :title="`Plot height ${size.height}px`"
+          @click="emit('patch', cell.id, { height: size.height })"
+        >
+          {{ size.label }}
+        </button>
+      </span>
       <button class="ghost" title="Delete cell" @click="emit('remove', cell.id)">✕</button>
     </header>
-    <Scatter3dCard v-if="dataset" :frame="dataset.frame" />
+    <Scatter3dCard
+      v-if="dataset"
+      :frame="dataset.frame"
+      :saved="cell.options"
+      :height="cell.height"
+      @change="(options) => emit('patch', cell.id, { options })"
+    />
     <p v-else class="error">
-      The dataset for this card is no longer in the workspace. Delete the card,
-      or import the dataset again.
+      The dataset for this card is no longer in the workspace. Pick another
+      dataset above, import it again, or delete the card.
     </p>
   </section>
 </template>
@@ -36,8 +75,8 @@ const dataset = computed(() =>
 }
 header {
   display: flex;
-  justify-content: space-between;
   align-items: center;
+  gap: 8px;
   margin-bottom: 8px;
 }
 .tag {
@@ -47,6 +86,22 @@ header {
   background: var(--fill);
   border-radius: 4px;
   padding: 3px 8px;
+}
+.dataset {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ink2);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--surface);
+  padding: 2px 4px;
+}
+.spacer {
+  flex: 1;
+}
+.sizes {
+  display: flex;
+  gap: 2px;
 }
 .ghost {
   border: none;
@@ -59,6 +114,12 @@ header {
 }
 .ghost:hover {
   background: var(--fill-lite);
+}
+.ghost.active {
+  background: var(--fill);
+  color: var(--ink);
+}
+.ghost[title="Delete cell"]:hover {
   color: var(--error-ink);
 }
 .error {

@@ -105,6 +105,7 @@ async function addAnalysis(datasetId: string): Promise<void> {
             :cell="cell"
             :datasets="datasetList.datasets.value"
             @remove="notebook.deleteCell"
+            @patch="notebook.updateAnalysisCell"
           />
         </template>
 
