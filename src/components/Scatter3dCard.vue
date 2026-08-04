@@ -128,6 +128,10 @@ onBeforeUnmount(() => {
 }
 .surface {
   min-height: 420px;
+  border: 1px solid #e3e7ea;
+  border-radius: 8px;
+  box-shadow: 0 1px 2px rgba(30, 36, 42, 0.06), 0 4px 12px rgba(30, 36, 42, 0.08);
+  overflow: hidden;
 }
 .note {
   font-size: 13px;
