@@ -7,6 +7,10 @@ import type {
 } from "../data/workspace";
 import type { Scatter3dSpecOptions } from "@compstats/core/3d";
 
+export type AnalysisCellChanges = Partial<
+  Pick<AnalysisCell, "datasetId" | "options" | "height">
+>;
+
 export interface Notebook {
   readonly title: Ref<string>;
   readonly cells: Ref<NotebookCell[]>;
@@ -15,6 +19,7 @@ export interface Notebook {
   addTextCell(): Promise<TextCell>;
   addAnalysisCell(datasetId: string, options: Scatter3dSpecOptions): Promise<AnalysisCell>;
   updateTextCell(id: string, text: string): Promise<void>;
+  updateAnalysisCell(id: string, changes: AnalysisCellChanges): Promise<void>;
   deleteCell(id: string): Promise<void>;
 }
 
@@ -68,12 +73,24 @@ export function createNotebook(workspace: Workspace): Notebook {
         options,
       });
     },
+    // Both updates replace the in-memory cell synchronously BEFORE awaiting
+    // the store write: overlapping calls (a dataset rebind immediately
+    // followed by the card's option repair) must each read the latest state,
+    // or one change silently wins over the other. Same-key puts reach
+    // IndexedDB in call order, so the store converges on the merged cell.
+    async updateAnalysisCell(id, changes) {
+      const cell = cells.value.find((c) => c.id === id);
+      if (cell?.kind !== "analysis") return;
+      const updated: AnalysisCell = { ...cell, ...changes };
+      cells.value = cells.value.map((c) => (c.id === id ? updated : c));
+      await workspace.putCell(updated);
+    },
     async updateTextCell(id, text) {
       const cell = cells.value.find((c) => c.id === id);
       if (cell?.kind !== "text") return;
       const updated: TextCell = { ...cell, text };
-      await workspace.putCell(updated);
       cells.value = cells.value.map((c) => (c.id === id ? updated : c));
+      await workspace.putCell(updated);
     },
     async deleteCell(id) {
       await workspace.deleteCell(id);

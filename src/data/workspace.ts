@@ -26,6 +26,8 @@ export interface AnalysisCell {
   readonly tool: "scatter3d";
   readonly datasetId: string;
   readonly options: Scatter3dSpecOptions;
+  /** Plot viewport height in pixels; the card's default when absent. */
+  readonly height?: number;
   readonly note?: string;
 }
 
