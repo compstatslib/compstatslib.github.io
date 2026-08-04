@@ -51,6 +51,8 @@ export interface Workspace {
   renameDataset(id: string, name: string): Promise<void>;
   deleteDataset(id: string): Promise<void>;
   putCell(cell: NotebookCell): Promise<void>;
+  /** Writes a whole renumbered batch (insert/move, D8) in one transaction. */
+  putCells(cells: NotebookCell[]): Promise<void>;
   listCells(): Promise<NotebookCell[]>;
   deleteCell(id: string): Promise<void>;
   getTitle(): Promise<string | undefined>;
@@ -80,6 +82,9 @@ export function createWorkspace(name = "compstats"): Workspace {
     },
     async putCell(cell) {
       await db.cells.put(cell);
+    },
+    async putCells(cells) {
+      await db.cells.bulkPut(cells);
     },
     listCells: () => db.cells.orderBy("position").toArray(),
     async deleteCell(id) {

@@ -153,6 +153,75 @@ test("updateAnalysisCell ignores text cells and unknown ids", async () => {
   expect(await ws.listCells()).toHaveLength(1);
 });
 
+test("addTextCell at an index inserts there and the order survives a reload", async () => {
+  const ws = freshWorkspace();
+  const nb = createNotebook(ws);
+  await nb.load();
+  const a = await nb.addTextCell();
+  const b = await nb.addTextCell();
+
+  const inserted = await nb.addTextCell(1);
+  expect(nb.cells.value.map((cell) => cell.id)).toEqual([a.id, inserted.id, b.id]);
+
+  const first = await nb.addTextCell(0);
+  const reloaded = createNotebook(ws);
+  await reloaded.load();
+  expect(reloaded.cells.value.map((cell) => cell.id)).toEqual([
+    first.id,
+    a.id,
+    inserted.id,
+    b.id,
+  ]);
+});
+
+test("addAnalysisCell at an index inserts there with its binding intact", async () => {
+  const ws = freshWorkspace();
+  const nb = createNotebook(ws);
+  await nb.load();
+  const a = await nb.addTextCell();
+
+  const inserted = await nb.addAnalysisCell("d1", { x: "a", y: "b", z: "c" }, 0);
+  expect(nb.cells.value.map((cell) => cell.id)).toEqual([inserted.id, a.id]);
+  expect(inserted.datasetId).toBe("d1");
+
+  const stored = (await ws.listCells())[0];
+  if (stored?.kind !== "analysis") throw new Error("expected analysis cell");
+  expect(stored.options).toEqual({ x: "a", y: "b", z: "c" });
+});
+
+test("moveCell swaps a cell with its neighbor and the order survives a reload", async () => {
+  const ws = freshWorkspace();
+  const nb = createNotebook(ws);
+  await nb.load();
+  const a = await nb.addTextCell();
+  const b = await nb.addTextCell();
+  const c = await nb.addTextCell();
+
+  await nb.moveCell(c.id, "up");
+  expect(nb.cells.value.map((cell) => cell.id)).toEqual([a.id, c.id, b.id]);
+
+  await nb.moveCell(a.id, "down");
+  expect(nb.cells.value.map((cell) => cell.id)).toEqual([c.id, a.id, b.id]);
+
+  const reloaded = createNotebook(ws);
+  await reloaded.load();
+  expect(reloaded.cells.value.map((cell) => cell.id)).toEqual([c.id, a.id, b.id]);
+});
+
+test("moveCell past either end, or with an unknown id, changes nothing", async () => {
+  const ws = freshWorkspace();
+  const nb = createNotebook(ws);
+  await nb.load();
+  const a = await nb.addTextCell();
+  const b = await nb.addTextCell();
+
+  await nb.moveCell(a.id, "up");
+  await nb.moveCell(b.id, "down");
+  await nb.moveCell("missing", "up");
+  expect(nb.cells.value.map((cell) => cell.id)).toEqual([a.id, b.id]);
+  expect((await ws.listCells()).map((cell) => cell.id)).toEqual([a.id, b.id]);
+});
+
 test("deleteCell removes the cell from the list and the store", async () => {
   const ws = freshWorkspace();
   const nb = createNotebook(ws);

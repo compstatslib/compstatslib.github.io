@@ -58,6 +58,20 @@ test("cells list by position and round-trip their options", async () => {
   expect((await ws.listCells()).map((cell) => cell.id)).toEqual(["c2"]);
 });
 
+test("putCells writes a batch of renumbered cells in one shot", async () => {
+  const ws = freshWorkspace();
+  await ws.putCell({ id: "a", position: 1, kind: "text", text: "A" });
+  await ws.putCell({ id: "b", position: 2, kind: "text", text: "B" });
+
+  // A reorder: b moves above a, both renumbered, plus a new inserted cell.
+  await ws.putCells([
+    { id: "b", position: 1, kind: "text", text: "B" },
+    { id: "n", position: 2, kind: "text", text: "new" },
+    { id: "a", position: 3, kind: "text", text: "A" },
+  ]);
+  expect((await ws.listCells()).map((cell) => cell.id)).toEqual(["b", "n", "a"]);
+});
+
 test("the notebook title starts unset and persists across instances", async () => {
   counter += 1;
   const name = `test-workspace-${counter}`;

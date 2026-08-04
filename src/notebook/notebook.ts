@@ -16,10 +16,16 @@ export interface Notebook {
   readonly cells: Ref<NotebookCell[]>;
   load(): Promise<void>;
   setTitle(title: string): Promise<void>;
-  addTextCell(): Promise<TextCell>;
-  addAnalysisCell(datasetId: string, options: Scatter3dSpecOptions): Promise<AnalysisCell>;
+  /** Appends, or inserts before the cell at index `at` (D8). */
+  addTextCell(at?: number): Promise<TextCell>;
+  addAnalysisCell(
+    datasetId: string,
+    options: Scatter3dSpecOptions,
+    at?: number,
+  ): Promise<AnalysisCell>;
   updateTextCell(id: string, text: string): Promise<void>;
   updateAnalysisCell(id: string, changes: AnalysisCellChanges): Promise<void>;
+  moveCell(id: string, direction: "up" | "down"): Promise<void>;
   deleteCell(id: string): Promise<void>;
 }
 
@@ -44,6 +50,31 @@ export function createNotebook(workspace: Workspace): Notebook {
     return cell;
   }
 
+  async function insert<Cell extends NotebookCell>(
+    cell: Cell,
+    at: number | undefined,
+  ): Promise<Cell> {
+    if (at === undefined || at >= cells.value.length) return append(cell);
+    const index = Math.max(0, at);
+    const order = [...cells.value];
+    order.splice(index, 0, cell);
+    await commitOrder(order);
+    // commitOrder renumbered the inserted cell; return that copy.
+    return cells.value[index] as Cell;
+  }
+
+  // Renumbers a reordered document to positions 1..n and persists only the
+  // cells whose position changed, in one batch (D8). The in-memory array is
+  // replaced synchronously before the write, like the update* methods.
+  async function commitOrder(order: NotebookCell[]): Promise<void> {
+    const renumbered = order.map((cell, index) =>
+      cell.position === index + 1 ? cell : { ...cell, position: index + 1 },
+    );
+    const changed = renumbered.filter((cell, index) => cell !== order[index]);
+    cells.value = renumbered;
+    await workspace.putCells(changed);
+  }
+
   return {
     title,
     cells,
@@ -55,23 +86,24 @@ export function createNotebook(workspace: Workspace): Notebook {
       title.value = next;
       await workspace.setTitle(next);
     },
-    addTextCell() {
-      return append({
-        id: crypto.randomUUID(),
-        position: nextPosition(),
-        kind: "text",
-        text: "",
-      });
+    addTextCell(at) {
+      return insert(
+        { id: crypto.randomUUID(), position: nextPosition(), kind: "text", text: "" },
+        at,
+      );
     },
-    addAnalysisCell(datasetId, options) {
-      return append({
-        id: crypto.randomUUID(),
-        position: nextPosition(),
-        kind: "analysis",
-        tool: "scatter3d",
-        datasetId,
-        options,
-      });
+    addAnalysisCell(datasetId, options, at) {
+      return insert(
+        {
+          id: crypto.randomUUID(),
+          position: nextPosition(),
+          kind: "analysis",
+          tool: "scatter3d",
+          datasetId,
+          options,
+        },
+        at,
+      );
     },
     // Both updates replace the in-memory cell synchronously BEFORE awaiting
     // the store write: overlapping calls (a dataset rebind immediately
@@ -91,6 +123,14 @@ export function createNotebook(workspace: Workspace): Notebook {
       const updated: TextCell = { ...cell, text };
       cells.value = cells.value.map((c) => (c.id === id ? updated : c));
       await workspace.putCell(updated);
+    },
+    async moveCell(id, direction) {
+      const index = cells.value.findIndex((c) => c.id === id);
+      const target = index + (direction === "up" ? -1 : 1);
+      if (index < 0 || target < 0 || target >= cells.value.length) return;
+      const order = [...cells.value];
+      [order[index], order[target]] = [order[target]!, order[index]!];
+      await commitOrder(order);
     },
     async deleteCell(id) {
       await workspace.deleteCell(id);
