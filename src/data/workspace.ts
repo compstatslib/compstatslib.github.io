@@ -24,7 +24,8 @@ export interface AnalysisCell {
   readonly position: number;
   readonly kind: "analysis";
   readonly tool: ToolId;
-  readonly datasetId: string;
+  /** Absent for tools that take no dataset (the concept simulations). */
+  readonly datasetId?: string;
   readonly options: AnalysisOptions;
   /** Plot viewport height in pixels; the card's default when absent. */
   readonly height?: number;

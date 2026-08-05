@@ -201,6 +201,22 @@ test("addTextCell at an index inserts there and the order survives a reload", as
   ]);
 });
 
+test("an analysis cell can carry no dataset, as simulation cells do", async () => {
+  const ws = freshWorkspace();
+  const nb = createNotebook(ws);
+  await nb.load();
+
+  const cell = await nb.addAnalysisCell("scatter3d", undefined, { x: "a" });
+  expect(cell.datasetId).toBeUndefined();
+
+  const reloaded = createNotebook(ws);
+  await reloaded.load();
+  const stored = reloaded.cells.value.find((c) => c.id === cell.id);
+  if (stored?.kind !== "analysis") throw new Error("expected analysis cell");
+  expect(stored.datasetId).toBeUndefined();
+  expect("datasetId" in stored).toBe(false);
+});
+
 test("addAnalysisCell at an index inserts there with its binding intact", async () => {
   const ws = freshWorkspace();
   const nb = createNotebook(ws);

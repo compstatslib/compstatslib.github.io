@@ -20,7 +20,7 @@ export interface Notebook {
   addTextCell(at?: number): Promise<TextCell>;
   addAnalysisCell(
     tool: ToolId,
-    datasetId: string,
+    datasetId: string | undefined,
     options: AnalysisOptions,
     at?: number,
   ): Promise<AnalysisCell>;
@@ -106,7 +106,9 @@ export function createNotebook(workspace: Workspace): Notebook {
           position: nextPosition(),
           kind: "analysis",
           tool,
-          datasetId,
+          // The key is absent, not undefined, for a dataset-free cell —
+          // undefined would still structured-clone into IndexedDB.
+          ...(datasetId !== undefined && { datasetId }),
           options,
         },
         at,
