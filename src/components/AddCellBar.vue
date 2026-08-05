@@ -37,6 +37,10 @@ function canBack(id: string): boolean {
 
 const ready = computed(() => !tool.value.needsDataset || datasetId.value !== "");
 
+const noUsableDataset = computed(
+  () => tool.value.needsDataset && !props.datasets.some((d) => tool.value.canUse(d.frame)),
+);
+
 function confirm(): void {
   if (!ready.value) return;
   picking.value = false;
@@ -61,6 +65,7 @@ function confirm(): void {
         <label v-if="tool.needsDataset">
           of
           <select v-model="datasetId">
+            <option v-if="noUsableDataset" disabled value="">no suitable dataset</option>
             <option
               v-for="dataset in datasets"
               :key="dataset.id"
@@ -72,6 +77,7 @@ function confirm(): void {
             </option>
           </select>
         </label>
+        <span v-if="noUsableDataset" class="hint">{{ tool.datasetHint }}</span>
         <button :disabled="!ready" @click="confirm">Add</button>
         <button @click="picking = false">Cancel</button>
       </template>
@@ -109,6 +115,11 @@ button:hover:not(:disabled) {
 button:disabled {
   opacity: 0.5;
   cursor: default;
+}
+.hint {
+  font-size: 13px;
+  color: var(--ink2);
+  font-style: italic;
 }
 label {
   display: inline-flex;
