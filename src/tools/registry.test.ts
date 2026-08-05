@@ -20,11 +20,55 @@ test("toolList lists every registered tool for the chooser", () => {
   expect(toolList.map((tool) => tool.id)).toEqual([
     "scatter3d",
     "moderation3d",
+    "pca",
+    "logit",
+    "regression",
     "tTest",
     "sampling",
     "sampleCi",
     "matrixInverse",
   ]);
+});
+
+test("pca is registered and delegates to its helpers", () => {
+  const tool = getTool("pca");
+  expect(tool.label).toBe("PCA");
+  expect(tool.needsDataset).toBe(true);
+  expect(tool.datasetHint).toBe("needs 2 numeric columns");
+  expect(tool.canUse(frame)).toBe(true);
+  expect(tool.canUse({ a: [1], group: ["x"] })).toBe(false);
+  expect(tool.defaultOptions(frame)).toEqual({ x: "a", y: "b" });
+  expect(tool.sanitize(frame, { x: "gone", y: "c" })).toEqual({ x: "a", y: "c" });
+  expect(normalizeToolId("pca")).toBe("pca");
+});
+
+test("logit is registered and delegates to its helpers", () => {
+  const withBinary: DataFrame = { ...frame, am: [0, 1, 1] };
+  const tool = getTool("logit");
+  expect(tool.label).toBe("Logistic regression");
+  expect(tool.needsDataset).toBe(true);
+  expect(tool.datasetHint).toBe("needs a 0/1 column and a numeric predictor");
+  expect(tool.canUse(withBinary)).toBe(true);
+  // No column of only 0s and 1s: nothing can be the outcome.
+  expect(tool.canUse(frame)).toBe(false);
+  expect(tool.defaultOptions(withBinary)).toEqual({ x: "a", y: "am" });
+  expect(tool.sanitize(withBinary, { x: "gone", y: "am" })).toEqual({
+    x: "a",
+    y: "am",
+  });
+  expect(normalizeToolId("logit")).toBe("logit");
+});
+
+test("regression is the dataset-free sandbox", () => {
+  const tool = getTool("regression");
+  expect(tool.label).toBe("Regression sandbox");
+  expect(tool.needsDataset).toBe(false);
+  expect(tool.canUse(frame)).toBe(true);
+  expect(tool.defaultOptions(undefined)).toEqual({ points: [] });
+  expect(
+    tool.sanitize(undefined, { points: [{ x: 1, y: 2 }], regression: false }),
+  ).toEqual({ points: [{ x: 1, y: 2 }], regression: false });
+  expect(normalizeToolId("regression")).toBe("regression");
 });
 
 test("the simulations need no dataset and work without a frame", () => {

@@ -27,11 +27,26 @@ import {
   sanitizeMatrixInverseOptions,
   type MatrixInverseCellOptions,
 } from "./matrixInverse";
+import { canPlotPca, defaultPcaOptions, sanitizePcaOptions, type PcaCellOptions } from "./pca";
+import {
+  canPlotLogit,
+  defaultLogitOptions,
+  sanitizeLogitOptions,
+  type LogitCellOptions,
+} from "./logit";
+import {
+  defaultRegressionOptions,
+  sanitizeRegressionOptions,
+  type RegressionCellOptions,
+} from "./regression";
 
 /** Ids of every tool an analysis cell can carry; widens per tool phase. */
 export type ToolId =
   | "scatter3d"
   | "moderation3d"
+  | "pca"
+  | "logit"
+  | "regression"
   | "tTest"
   | "sampling"
   | "sampleCi"
@@ -41,6 +56,9 @@ export type ToolId =
 export type AnalysisOptions =
   | Scatter3dSpecOptions
   | Moderation3dOptions
+  | PcaCellOptions
+  | LogitCellOptions
+  | RegressionCellOptions
   | TTestCellOptions
   | SamplingCellOptions
   | SampleCiCellOptions
@@ -93,6 +111,28 @@ const moderation3d: ToolDefinition = {
     ),
 };
 
+const pca: ToolDefinition = {
+  id: "pca",
+  label: "PCA",
+  needsDataset: true,
+  datasetHint: "needs 2 numeric columns",
+  canUse: canPlotPca,
+  defaultOptions: (frame) => defaultPcaOptions(frame as DataFrame),
+  sanitize: (frame, saved) =>
+    sanitizePcaOptions(frame as DataFrame, saved as Partial<PcaCellOptions>),
+};
+
+const logit: ToolDefinition = {
+  id: "logit",
+  label: "Logistic regression",
+  needsDataset: true,
+  datasetHint: "needs a 0/1 column and a numeric predictor",
+  canUse: canPlotLogit,
+  defaultOptions: (frame) => defaultLogitOptions(frame as DataFrame),
+  sanitize: (frame, saved) =>
+    sanitizeLogitOptions(frame as DataFrame, saved as Partial<LogitCellOptions>),
+};
+
 /** Shared shape of the dataset-free concept simulations (Phase 6). */
 function simulation(
   id: ToolId,
@@ -136,10 +176,22 @@ const matrixInverse = simulation(
   (saved) => sanitizeMatrixInverseOptions(saved as Partial<MatrixInverseCellOptions>),
 );
 
+// The sandbox is dataset-free like the simulations, but sits with its 2D
+// data kin in the chooser: it teaches the same regression the data tools fit.
+const regression = simulation(
+  "regression",
+  "Regression sandbox",
+  defaultRegressionOptions,
+  (saved) => sanitizeRegressionOptions(saved as Partial<RegressionCellOptions>),
+);
+
 /** Every registered tool, in chooser order: data tools, then simulations. */
 export const toolList: readonly ToolDefinition[] = [
   scatter3d,
   moderation3d,
+  pca,
+  logit,
+  regression,
   tTest,
   sampling,
   sampleCi,
