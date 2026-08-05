@@ -86,9 +86,12 @@ preference), not cloud artifacts, so they sync with the plans via Sideways.
 ## Plans
 
 Planning and working docs live in `.claude/plans/` (gitignored; synced across
-machines via Sideways when configured). Name each plan `PLAN-NNN-name.ext`
-where `NNN` is a zero-padded sequence number starting at `001` and `name` is a
-short kebab-case slug — e.g. `PLAN-001-onboard.html`,
-`PLAN-002-refactor-gateway.md`. The number strictly increments and is never
-reused; the extension may be `.md` or `.html`. Before creating a new plan, list
-`.claude/plans/` and use the next unused number.
+machines via Sideways when configured). Name each file `NNN-PURPOSE-name.ext`
+where `NNN` is a zero-padded sequence number starting at `001`, `PURPOSE` is an
+uppercase kind tag (`PLAN`, `BUGFIX`, `SKETCHES`, ...), and `name` is a short
+kebab-case slug — e.g. `001-PLAN-onboard.md`, `002-PLAN-refactor-gateway.md`.
+Plans get a fresh number: it strictly increments and is never reused. Auxiliary
+docs (sketches, bugfix logs) share the number of the plan they belong to, so
+the directory sorts by work stream. The extension may be `.md` or `.html`.
+Before creating a new plan, list `.claude/plans/` and use the next unused
+number.
