@@ -11,12 +11,40 @@ import {
   sanitizeModeration3dOptions,
   type Moderation3dOptions,
 } from "./moderation3d";
+import { defaultTTestOptions, sanitizeTTestOptions, type TTestCellOptions } from "./tTest";
+import {
+  defaultSamplingOptions,
+  sanitizeSamplingOptions,
+  type SamplingCellOptions,
+} from "./sampling";
+import {
+  defaultSampleCiOptions,
+  sanitizeSampleCiOptions,
+  type SampleCiCellOptions,
+} from "./sampleCi";
+import {
+  defaultMatrixInverseOptions,
+  sanitizeMatrixInverseOptions,
+  type MatrixInverseCellOptions,
+} from "./matrixInverse";
 
 /** Ids of every tool an analysis cell can carry; widens per tool phase. */
-export type ToolId = "scatter3d" | "moderation3d";
+export type ToolId =
+  | "scatter3d"
+  | "moderation3d"
+  | "tTest"
+  | "sampling"
+  | "sampleCi"
+  | "matrixInverse";
 
 /** Options of any registered tool; per-tool card modules narrow this. */
-export type AnalysisOptions = Scatter3dSpecOptions | Moderation3dOptions;
+export type AnalysisOptions =
+  | Scatter3dSpecOptions
+  | Moderation3dOptions
+  | TTestCellOptions
+  | SamplingCellOptions
+  | SampleCiCellOptions
+  | MatrixInverseCellOptions;
 
 /**
  * One entry of the tool registry (PLAN-001 Phase 4): everything the chooser,
@@ -33,10 +61,10 @@ export interface ToolDefinition {
   readonly datasetHint: string;
   /** Whether this dataset's frame can back the tool. */
   canUse(frame: DataFrame): boolean;
-  /** The options a fresh cell starts from. */
-  defaultOptions(frame: DataFrame): AnalysisOptions;
+  /** The options a fresh cell starts from; no frame for a dataset-free tool. */
+  defaultOptions(frame: DataFrame | undefined): AnalysisOptions;
   /** Repairs saved options against the dataset the cell now faces. */
-  sanitize(frame: DataFrame, saved: AnalysisOptions): AnalysisOptions;
+  sanitize(frame: DataFrame | undefined, saved: AnalysisOptions): AnalysisOptions;
 }
 
 const scatter3d: ToolDefinition = {
@@ -55,13 +83,68 @@ const moderation3d: ToolDefinition = {
   needsDataset: true,
   datasetHint: "needs 3 numeric columns",
   canUse: canPlotModeration3d,
-  defaultOptions: defaultModeration3dOptions,
+  // Data tools are only ever called with a real frame (needsDataset gates
+  // the chooser and the cell view), hence the assertion.
+  defaultOptions: (frame) => defaultModeration3dOptions(frame as DataFrame),
   sanitize: (frame, saved) =>
-    sanitizeModeration3dOptions(frame, saved as Partial<Moderation3dOptions>),
+    sanitizeModeration3dOptions(
+      frame as DataFrame,
+      saved as Partial<Moderation3dOptions>,
+    ),
 };
 
-/** Every registered tool, in chooser order. */
-export const toolList: readonly ToolDefinition[] = [scatter3d, moderation3d];
+/** Shared shape of the dataset-free concept simulations (Phase 6). */
+function simulation(
+  id: ToolId,
+  label: string,
+  defaults: () => AnalysisOptions,
+  sanitize: (saved: AnalysisOptions) => AnalysisOptions,
+): ToolDefinition {
+  return {
+    id,
+    label,
+    needsDataset: false,
+    datasetHint: "",
+    canUse: () => true,
+    defaultOptions: defaults,
+    sanitize: (_frame, saved) => sanitize(saved),
+  };
+}
+
+const tTest = simulation(
+  "tTest",
+  "t-test power",
+  defaultTTestOptions,
+  (saved) => sanitizeTTestOptions(saved as Partial<TTestCellOptions>),
+);
+const sampling = simulation(
+  "sampling",
+  "Sampling distribution",
+  defaultSamplingOptions,
+  (saved) => sanitizeSamplingOptions(saved as Partial<SamplingCellOptions>),
+);
+const sampleCi = simulation(
+  "sampleCi",
+  "CI coverage",
+  () => defaultSampleCiOptions(),
+  (saved) => sanitizeSampleCiOptions(saved as Partial<SampleCiCellOptions>),
+);
+const matrixInverse = simulation(
+  "matrixInverse",
+  "Matrix inverse",
+  defaultMatrixInverseOptions,
+  (saved) => sanitizeMatrixInverseOptions(saved as Partial<MatrixInverseCellOptions>),
+);
+
+/** Every registered tool, in chooser order: data tools, then simulations. */
+export const toolList: readonly ToolDefinition[] = [
+  scatter3d,
+  moderation3d,
+  tTest,
+  sampling,
+  sampleCi,
+  matrixInverse,
+];
 
 const byId = new Map(toolList.map((tool) => [tool.id, tool]));
 

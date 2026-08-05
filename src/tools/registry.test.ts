@@ -17,7 +17,36 @@ test("scatter3d is registered with a label and needs a dataset", () => {
 });
 
 test("toolList lists every registered tool for the chooser", () => {
-  expect(toolList.map((tool) => tool.id)).toEqual(["scatter3d", "moderation3d"]);
+  expect(toolList.map((tool) => tool.id)).toEqual([
+    "scatter3d",
+    "moderation3d",
+    "tTest",
+    "sampling",
+    "sampleCi",
+    "matrixInverse",
+  ]);
+});
+
+test("the simulations need no dataset and work without a frame", () => {
+  for (const id of ["tTest", "sampling", "sampleCi", "matrixInverse"] as const) {
+    const tool = getTool(id);
+    expect(tool.needsDataset).toBe(false);
+    expect(tool.canUse(frame)).toBe(true);
+    // Captured once: sampleCi defaults draw a fresh random seed per call.
+    const defaults = tool.defaultOptions(undefined);
+    expect(defaults).toBeTruthy();
+    expect(tool.sanitize(undefined, defaults)).toEqual(
+      defaults as Record<string, unknown>,
+    );
+    expect(normalizeToolId(id)).toBe(id);
+  }
+});
+
+test("simulation labels read as the chooser should show them", () => {
+  expect(getTool("tTest").label).toBe("t-test power");
+  expect(getTool("sampling").label).toBe("Sampling distribution");
+  expect(getTool("sampleCi").label).toBe("CI coverage");
+  expect(getTool("matrixInverse").label).toBe("Matrix inverse");
 });
 
 test("moderation3d is registered and delegates to its helpers", () => {
