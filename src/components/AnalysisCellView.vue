@@ -9,6 +9,9 @@ import type { AnalysisCellChanges } from "../notebook/notebook";
 import { getTool, type ToolId } from "../tools/registry";
 import Scatter3dCard from "./Scatter3dCard.vue";
 import Moderation3dCard from "./Moderation3dCard.vue";
+import PcaCard from "./PcaCard.vue";
+import LogitCard from "./LogitCard.vue";
+import RegressionCard from "./RegressionCard.vue";
 import TTestCard from "./TTestCard.vue";
 import SamplingCard from "./SamplingCard.vue";
 import SampleCiCard from "./SampleCiCard.vue";
@@ -18,6 +21,9 @@ import CellToolbar from "./CellToolbar.vue";
 const CARDS: Record<ToolId, Component> = {
   scatter3d: Scatter3dCard,
   moderation3d: Moderation3dCard,
+  pca: PcaCard,
+  logit: LogitCard,
+  regression: RegressionCard,
   tTest: TTestCard,
   sampling: SamplingCard,
   sampleCi: SampleCiCard,

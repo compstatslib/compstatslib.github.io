@@ -1,0 +1,159 @@
+<script setup lang="ts">
+// The regression sandbox (PLAN-001 Phase 7): the library's fixed −5..50
+// teaching window, with clicks on the plot adding points (Q11: on-plot
+// interactions stay on the plot; everything else is an app-owned widget).
+// The clicks are wired here through the library's own exported pieces —
+// regressionScale, eventPixel, pixelInArea — so the world window stays
+// defined in one place upstream. The clicked points persist in the cell.
+import { onMounted, ref, watch } from "vue";
+import {
+  eventPixel,
+  pixelInArea,
+  plotRegression,
+  regressionScale,
+} from "@compstats/core";
+import { createSimCard } from "../tools/simCard";
+import {
+  sanitizeRegressionOptions,
+  type RegressionCellOptions,
+} from "../tools/regression";
+
+const props = defineProps<{
+  saved: Partial<RegressionCellOptions>;
+  height?: number;
+}>();
+const emit = defineEmits<{ change: [options: RegressionCellOptions] }>();
+
+const card = createSimCard(sanitizeRegressionOptions, props.saved, (options) =>
+  emit("change", options),
+);
+const surface = ref<HTMLCanvasElement | null>(null);
+const error = ref<string | null>(null);
+
+function draw() {
+  const canvas = surface.value;
+  if (canvas === null) return;
+  canvas.width = canvas.clientWidth || 640;
+  canvas.height = props.height ?? 420;
+  try {
+    plotRegression(canvas, card.options.value.points, {
+      regression: card.options.value.regression ?? true,
+      stats: card.options.value.stats ?? true,
+    });
+    error.value = null;
+  } catch (cause) {
+    error.value = cause instanceof Error ? cause.message : String(cause);
+  }
+}
+
+function addPoint(event: MouseEvent) {
+  const canvas = surface.value;
+  const ctx = canvas?.getContext("2d");
+  if (canvas === null || !ctx) return;
+  const pixel = eventPixel(canvas, { ctx, width: canvas.width, height: canvas.height }, event);
+  const scale = regressionScale(canvas.width, canvas.height);
+  if (!pixelInArea(scale.area, pixel)) return;
+  void card.set({
+    points: [
+      ...card.options.value.points,
+      { x: scale.toWorldX(pixel.x), y: scale.toWorldY(pixel.y) },
+    ],
+  });
+}
+
+onMounted(draw);
+watch(card.options, draw);
+watch(() => props.height, draw);
+
+const checked = (event: Event): boolean => (event.target as HTMLInputElement).checked;
+</script>
+
+<template>
+  <section class="regression-card">
+    <div class="controls">
+      <label>
+        <input
+          :checked="card.options.value.regression ?? true"
+          type="checkbox"
+          @change="card.set({ regression: checked($event) })"
+        />
+        fit line
+      </label>
+      <label>
+        <input
+          :checked="card.options.value.stats ?? true"
+          type="checkbox"
+          @change="card.set({ stats: checked($event) })"
+        />
+        statistics
+      </label>
+      <button
+        type="button"
+        :disabled="card.options.value.points.length === 0"
+        @click="card.set({ points: [] })"
+      >
+        clear points
+      </button>
+      <span class="readout">{{ card.options.value.points.length }} points</span>
+    </div>
+    <canvas ref="surface" class="surface clickable" @click="addPoint"></canvas>
+    <p v-if="error" class="error">{{ error }}</p>
+    <p v-else class="note">Click inside the axes to add points; the line refits on every click.</p>
+  </section>
+</template>
+
+<style scoped>
+/* Chrome (border, padding, header) belongs to the hosting card. */
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.controls label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+}
+.controls button {
+  font-size: 13px;
+  padding: 3px 10px;
+  border: 1px solid #cdd4da;
+  border-radius: 6px;
+  background: #fff;
+  cursor: pointer;
+}
+.controls button:disabled {
+  color: #9aa3ab;
+  cursor: default;
+}
+.readout {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ink2);
+}
+.surface {
+  display: block;
+  width: 100%;
+  border: 1px solid #e3e7ea;
+  border-radius: 8px;
+  box-shadow: 0 1px 2px rgba(30, 36, 42, 0.06), 0 4px 12px rgba(30, 36, 42, 0.08);
+}
+.clickable {
+  cursor: crosshair;
+}
+.note {
+  font-size: 13px;
+  color: #5d6670;
+}
+.error {
+  font-size: 14px;
+  color: #b04a2f;
+  background: #fdf3f0;
+  border: 1px solid #e8bcae;
+  border-radius: 6px;
+  padding: 10px 12px;
+}
+</style>
