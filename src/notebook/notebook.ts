@@ -5,7 +5,7 @@ import type {
   TextCell,
   Workspace,
 } from "../data/workspace";
-import type { Scatter3dSpecOptions } from "@compstats/core/3d";
+import { normalizeToolId, type AnalysisOptions, type ToolId } from "../tools/registry";
 
 export type AnalysisCellChanges = Partial<
   Pick<AnalysisCell, "datasetId" | "options" | "height">
@@ -19,8 +19,9 @@ export interface Notebook {
   /** Appends, or inserts before the cell at index `at` (D8). */
   addTextCell(at?: number): Promise<TextCell>;
   addAnalysisCell(
+    tool: ToolId,
     datasetId: string,
-    options: Scatter3dSpecOptions,
+    options: AnalysisOptions,
     at?: number,
   ): Promise<AnalysisCell>;
   updateTextCell(id: string, text: string): Promise<void>;
@@ -80,7 +81,13 @@ export function createNotebook(workspace: Workspace): Notebook {
     cells,
     async load() {
       title.value = (await workspace.getTitle()) ?? "";
-      cells.value = await workspace.listCells();
+      // Migration rule (Phase 4): cells saved before tool ids stabilized, or
+      // by a newer app version, fall back to the walking skeleton's tool.
+      cells.value = (await workspace.listCells()).map((cell) =>
+        cell.kind === "analysis" && normalizeToolId(cell.tool) !== cell.tool
+          ? { ...cell, tool: normalizeToolId(cell.tool) }
+          : cell,
+      );
     },
     async setTitle(next) {
       title.value = next;
@@ -92,13 +99,13 @@ export function createNotebook(workspace: Workspace): Notebook {
         at,
       );
     },
-    addAnalysisCell(datasetId, options, at) {
+    addAnalysisCell(tool, datasetId, options, at) {
       return insert(
         {
           id: crypto.randomUUID(),
           position: nextPosition(),
           kind: "analysis",
-          tool: "scatter3d",
+          tool,
           datasetId,
           options,
         },

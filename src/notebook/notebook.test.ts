@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { createWorkspace, type Workspace } from "../data/workspace";
+import { createWorkspace, type AnalysisCell, type Workspace } from "../data/workspace";
 import { createNotebook } from "./notebook";
 
 let counter = 0;
@@ -48,15 +48,41 @@ test("addTextCell appends an empty text cell after existing cells and persists",
   expect((await ws.listCells()).map((c) => c.id)).toEqual(["c1", cell.id]);
 });
 
-test("addAnalysisCell appends a scatter3d cell bound to a dataset", async () => {
+test("addAnalysisCell appends a cell carrying the given tool id", async () => {
   const nb = createNotebook(freshWorkspace());
   await nb.load();
 
-  const cell = await nb.addAnalysisCell("d1", { x: "a", y: "b", z: "c" });
+  const cell = await nb.addAnalysisCell("scatter3d", "d1", { x: "a", y: "b", z: "c" });
   expect(cell.kind).toBe("analysis");
   expect(cell.tool).toBe("scatter3d");
   expect(cell.datasetId).toBe("d1");
   expect(nb.cells.value).toHaveLength(1);
+});
+
+test("load defaults cells with a missing or unknown tool id to scatter3d", async () => {
+  const ws = freshWorkspace();
+  const legacy = {
+    id: "old",
+    position: 1,
+    kind: "analysis",
+    datasetId: "d1",
+    options: { x: "a", y: "b", z: "c" },
+  };
+  const foreign = {
+    id: "new",
+    position: 2,
+    kind: "analysis",
+    tool: "from-a-future-version",
+    datasetId: "d1",
+    options: {},
+  };
+  await ws.putCell(legacy as unknown as AnalysisCell);
+  await ws.putCell(foreign as unknown as AnalysisCell);
+
+  const nb = createNotebook(ws);
+  await nb.load();
+  const tools = nb.cells.value.map((c) => (c.kind === "analysis" ? c.tool : null));
+  expect(tools).toEqual(["scatter3d", "scatter3d"]);
 });
 
 test("updateTextCell changes the cell in place and persists", async () => {
@@ -79,7 +105,7 @@ test("updateAnalysisCell persists new options and they survive a reload", async 
   const ws = freshWorkspace();
   const nb = createNotebook(ws);
   await nb.load();
-  const cell = await nb.addAnalysisCell("d1", { x: "a", y: "b", z: "c" });
+  const cell = await nb.addAnalysisCell("scatter3d", "d1", { x: "a", y: "b", z: "c" });
 
   await nb.updateAnalysisCell(cell.id, {
     options: { x: "b", y: "c", z: "a", color: "group", size: 6, opacity: 0.5 },
@@ -106,7 +132,7 @@ test("updateAnalysisCell can rebind the dataset and set the viewport height", as
   const ws = freshWorkspace();
   const nb = createNotebook(ws);
   await nb.load();
-  const cell = await nb.addAnalysisCell("d1", { x: "a", y: "b", z: "c" });
+  const cell = await nb.addAnalysisCell("scatter3d", "d1", { x: "a", y: "b", z: "c" });
 
   await nb.updateAnalysisCell(cell.id, { datasetId: "d2", height: 560 });
   const stored = (await ws.listCells()).find((c) => c.id === cell.id);
@@ -120,7 +146,7 @@ test("overlapping updateAnalysisCell calls both land, in memory and in the store
   const ws = freshWorkspace();
   const nb = createNotebook(ws);
   await nb.load();
-  const cell = await nb.addAnalysisCell("d1", { x: "a", y: "b", z: "c" });
+  const cell = await nb.addAnalysisCell("scatter3d", "d1", { x: "a", y: "b", z: "c" });
 
   // Fire without awaiting, as the UI does when a dataset rebind immediately
   // triggers the card's option repair. Neither change may be lost.
@@ -180,7 +206,7 @@ test("addAnalysisCell at an index inserts there with its binding intact", async 
   await nb.load();
   const a = await nb.addTextCell();
 
-  const inserted = await nb.addAnalysisCell("d1", { x: "a", y: "b", z: "c" }, 0);
+  const inserted = await nb.addAnalysisCell("scatter3d", "d1", { x: "a", y: "b", z: "c" }, 0);
   expect(nb.cells.value.map((cell) => cell.id)).toEqual([inserted.id, a.id]);
   expect(inserted.datasetId).toBe("d1");
 

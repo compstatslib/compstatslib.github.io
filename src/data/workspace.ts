@@ -1,6 +1,6 @@
 import Dexie, { type EntityTable } from "dexie";
 import type { DataFrame } from "@compstats/core";
-import type { Scatter3dSpecOptions } from "@compstats/core/3d";
+import type { AnalysisOptions, ToolId } from "../tools/registry";
 import type { ColumnType } from "./importCsv";
 
 export interface StoredDataset {
@@ -23,9 +23,9 @@ export interface AnalysisCell {
   readonly id: string;
   readonly position: number;
   readonly kind: "analysis";
-  readonly tool: "scatter3d";
+  readonly tool: ToolId;
   readonly datasetId: string;
-  readonly options: Scatter3dSpecOptions;
+  readonly options: AnalysisOptions;
   /** Plot viewport height in pixels; the card's default when absent. */
   readonly height?: number;
   readonly note?: string;
