@@ -8,9 +8,13 @@ import type { AnalysisCell, StoredDataset } from "../data/workspace";
 import type { AnalysisCellChanges } from "../notebook/notebook";
 import { getTool, type ToolId } from "../tools/registry";
 import Scatter3dCard from "./Scatter3dCard.vue";
+import Moderation3dCard from "./Moderation3dCard.vue";
 import CellToolbar from "./CellToolbar.vue";
 
-const CARDS: Record<ToolId, Component> = { scatter3d: Scatter3dCard };
+const CARDS: Record<ToolId, Component> = {
+  scatter3d: Scatter3dCard,
+  moderation3d: Moderation3dCard,
+};
 
 const props = defineProps<{
   cell: AnalysisCell;
