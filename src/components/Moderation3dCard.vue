@@ -38,14 +38,9 @@ async function draw() {
     // Tint the 3D viewport so its clipping bounds are visible against the
     // white page, and size the plot to the card's viewport — Plotly stays at
     // its 450px default height otherwise. Same upstream gap as the scatter
-    // card (PLAN-001 Q8), hence the cast. The axis titles rewrite the
-    // library's, which Plotly v2 silently drops as bare strings (upstream
-    // bug: `{ title: name }` must be `{ title: { text: name } }`).
+    // card (PLAN-001 Q8), hence the cast.
     await handle.plotly.relayout(surface.value, {
       "scene.bgcolor": "#eef3f6",
-      "scene.xaxis.title": { text: card.options.value.iv },
-      "scene.yaxis.title": { text: card.options.value.mod },
-      "scene.zaxis.title": { text: card.options.value.outcome },
       height: props.height ?? 420,
     } as unknown as PlotlyRelayoutUpdate);
     note.value = handle.note;
