@@ -11,8 +11,12 @@ Everything runs client-side: data parsing, statistics, plotting, and storage
 
 ## Status
 
-Early walking skeleton — a notebook-style document with a data drawer and a
-3D scatter analysis card. Not yet deployed.
+Early development, not yet deployed. The app is a notebook-style document
+with a data drawer. All tool families of the library are available: 3D
+scatter and moderation surfaces, 2D regression / logit / PCA on your own
+data, click-to-add sandboxes, and four concept simulations. Work stays in
+browser storage across sessions. You can keep several projects and export
+each one to a single file. Import of that file restores the project.
 
 ## Development
 
