@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import type { Scatter3dSpecOptions } from "@compstats/core/3d";
 import { createWorkspace, type AnalysisCell, type Workspace } from "../data/workspace";
 import { createNotebook } from "./notebook";
 
@@ -125,7 +126,7 @@ test("updateAnalysisCell persists new options and they survive a reload", async 
   await reloaded.load();
   const stored = reloaded.cells.value.find((c) => c.id === cell.id);
   if (stored?.kind !== "analysis") throw new Error("expected analysis cell");
-  expect(stored.options.color).toBe("group");
+  expect((stored.options as Scatter3dSpecOptions).color).toBe("group");
 });
 
 test("updateAnalysisCell can rebind the dataset and set the viewport height", async () => {

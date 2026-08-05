@@ -17,7 +17,26 @@ test("scatter3d is registered with a label and needs a dataset", () => {
 });
 
 test("toolList lists every registered tool for the chooser", () => {
-  expect(toolList.map((tool) => tool.id)).toEqual(["scatter3d"]);
+  expect(toolList.map((tool) => tool.id)).toEqual(["scatter3d", "moderation3d"]);
+});
+
+test("moderation3d is registered and delegates to its helpers", () => {
+  const tool = getTool("moderation3d");
+  expect(tool.label).toBe("Moderation surface");
+  expect(tool.needsDataset).toBe(true);
+  expect(tool.datasetHint).toBe("needs 3 numeric columns");
+  expect(tool.canUse(frame)).toBe(true);
+  expect(tool.canUse({ a: [1], group: ["x"] })).toBe(false);
+  expect(tool.defaultOptions(frame)).toEqual({ outcome: "a", iv: "b", mod: "c" });
+  expect(tool.sanitize(frame, { outcome: "c", iv: "gone", mod: "c" })).toEqual({
+    outcome: "c",
+    iv: "a",
+    mod: "b",
+  });
+});
+
+test("normalizeToolId keeps moderation3d", () => {
+  expect(normalizeToolId("moderation3d")).toBe("moderation3d");
 });
 
 test("scatter3d canUse requires three numeric columns", () => {

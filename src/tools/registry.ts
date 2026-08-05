@@ -5,12 +5,18 @@ import {
   defaultScatter3dOptions,
   sanitizeScatter3dOptions,
 } from "./scatter3d";
+import {
+  canPlotModeration3d,
+  defaultModeration3dOptions,
+  sanitizeModeration3dOptions,
+  type Moderation3dOptions,
+} from "./moderation3d";
 
 /** Ids of every tool an analysis cell can carry; widens per tool phase. */
-export type ToolId = "scatter3d";
+export type ToolId = "scatter3d" | "moderation3d";
 
 /** Options of any registered tool; per-tool card modules narrow this. */
-export type AnalysisOptions = Scatter3dSpecOptions;
+export type AnalysisOptions = Scatter3dSpecOptions | Moderation3dOptions;
 
 /**
  * One entry of the tool registry (PLAN-001 Phase 4): everything the chooser,
@@ -43,8 +49,19 @@ const scatter3d: ToolDefinition = {
   sanitize: sanitizeScatter3dOptions,
 };
 
+const moderation3d: ToolDefinition = {
+  id: "moderation3d",
+  label: "Moderation surface",
+  needsDataset: true,
+  datasetHint: "needs 3 numeric columns",
+  canUse: canPlotModeration3d,
+  defaultOptions: defaultModeration3dOptions,
+  sanitize: (frame, saved) =>
+    sanitizeModeration3dOptions(frame, saved as Partial<Moderation3dOptions>),
+};
+
 /** Every registered tool, in chooser order. */
-export const toolList: readonly ToolDefinition[] = [scatter3d];
+export const toolList: readonly ToolDefinition[] = [scatter3d, moderation3d];
 
 const byId = new Map(toolList.map((tool) => [tool.id, tool]));
 

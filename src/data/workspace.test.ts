@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import type { Scatter3dSpecOptions } from "@compstats/core/3d";
 import { createWorkspace, type Workspace } from "./workspace";
 
 let counter = 0;
@@ -52,7 +53,7 @@ test("cells list by position and round-trip their options", async () => {
   expect(cells.map((cell) => cell.id)).toEqual(["c1", "c2"]);
   const analysis = cells[0]!;
   if (analysis.kind !== "analysis") throw new Error("expected analysis cell");
-  expect(analysis.options.color).toBe("cyl");
+  expect((analysis.options as Scatter3dSpecOptions).color).toBe("cyl");
 
   await ws.deleteCell("c1");
   expect((await ws.listCells()).map((cell) => cell.id)).toEqual(["c2"]);
