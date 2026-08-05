@@ -66,16 +66,37 @@ test("create opens a fresh untitled project", async () => {
   expect(switcher.current.value?.id).toBe(switcher.projects.value[0]!.id);
 });
 
-test("remove deletes a closed project but refuses the open one", async () => {
+test("remove deletes a closed project and keeps the open one current", async () => {
   const { switcher, registry } = harness();
   const a = await registry.create("A");
   const b = await registry.create("B");
   await switcher.open(b.id);
-  await switcher.remove(b.id);
-  expect(switcher.projects.value.length).toBe(2);
-
   await switcher.remove(a.id);
   expect(switcher.projects.value.map((p) => p.id)).toEqual([b.id]);
+  expect(switcher.current.value?.id).toBe(b.id);
+});
+
+test("remove of the open project switches to the most recent remaining one", async () => {
+  const { switcher, registry, prefs } = harness();
+  const a = await registry.create("A");
+  const b = await registry.create("B");
+  await switcher.open(a.id);
+  await switcher.open(b.id);
+  await switcher.remove(b.id);
+  expect(switcher.projects.value.map((p) => p.id)).toEqual([a.id]);
+  expect(switcher.current.value?.id).toBe(a.id);
+  expect(prefs.get("compstats.lastProjectId")).toBe(a.id);
+});
+
+test("remove of the last project opens a fresh blank one", async () => {
+  const { switcher, registry } = harness();
+  await switcher.init();
+  const doomed = switcher.current.value!;
+  await switcher.remove(doomed.id);
+  expect(switcher.projects.value.length).toBe(1);
+  expect(switcher.current.value?.id).not.toBe(doomed.id);
+  expect(switcher.current.value?.title).toBe("");
+  expect(await registry.get(doomed.id)).toBeUndefined();
 });
 
 test("setTitle writes through to the registry list and the current entry", async () => {

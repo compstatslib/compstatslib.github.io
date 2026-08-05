@@ -20,7 +20,11 @@ export interface ProjectSwitcher {
   init(): Promise<void>;
   open(id: string): Promise<void>;
   create(): Promise<void>;
-  /** Deletes a project and its data; the open project is refused. */
+  /**
+   * Deletes a project and its data. Removing the open project first switches
+   * to the most recent remaining project, or to a fresh blank one when none
+   * remain (the same state a first run opens with).
+   */
   remove(id: string): Promise<void>;
   /** Imports export-file text as a new project and opens it. */
   importText(text: string): Promise<boolean>;
@@ -68,7 +72,13 @@ export function createProjectSwitcher(
     open,
     create,
     async remove(id) {
-      if (id === current.value?.id) return;
+      if (id === current.value?.id) {
+        // Switch away before deleting so the shell remounts off the doomed
+        // database; Dexie.delete then finds no open connection to fight.
+        const next = projects.value.find((p) => p.id !== id);
+        if (next) await open(next.id);
+        else await create();
+      }
       await registry.remove(id);
       await refresh();
     },

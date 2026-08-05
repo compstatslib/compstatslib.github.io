@@ -1,6 +1,7 @@
 <script setup lang="ts">
-// Topbar projects menu: switch, create, delete, and import-from-file. The
-// open project cannot be deleted (D5) — switch away first.
+// Topbar projects menu: switch, create, delete, and import-from-file. Any
+// project can be deleted, including the open one — the switcher then falls
+// back to the most recent remaining project or a fresh blank one (D5).
 import { ref } from "vue";
 import type { ProjectEntry } from "../data/projects";
 
@@ -69,7 +70,6 @@ function pickFile(event: Event): void {
             <span v-if="project.id === currentId" class="open-tag">open</span>
           </button>
           <button
-            v-if="project.id !== currentId"
             class="ghost"
             :class="{ confirming: confirmingId === project.id }"
             :title="
