@@ -1,4 +1,5 @@
 import type { Point } from "@compstats/core";
+import { sanitizePoints } from "./points";
 
 /**
  * The regression-sandbox options an analysis cell persists: the clicked
@@ -27,23 +28,8 @@ export function defaultRegressionOptions(): RegressionCellOptions {
 export function sanitizeRegressionOptions(
   saved: Partial<RegressionCellOptions>,
 ): RegressionCellOptions {
-  const points = Array.isArray(saved.points)
-    ? saved.points.flatMap((point: unknown) => {
-        if (typeof point !== "object" || point === null) {
-          return [];
-        }
-        const { x, y } = point as { x?: unknown; y?: unknown };
-        return typeof x === "number" &&
-          Number.isFinite(x) &&
-          typeof y === "number" &&
-          Number.isFinite(y)
-          ? [{ x, y }]
-          : [];
-      })
-    : [];
-
   return {
-    points,
+    points: sanitizePoints(saved.points),
     ...(typeof saved.regression === "boolean" && {
       regression: saved.regression,
     }),

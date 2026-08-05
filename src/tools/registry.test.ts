@@ -23,6 +23,8 @@ test("toolList lists every registered tool for the chooser", () => {
     "pca",
     "logit",
     "regression",
+    "pcaSandbox",
+    "logitSandbox",
     "tTest",
     "sampling",
     "sampleCi",
@@ -69,6 +71,36 @@ test("regression is the dataset-free sandbox", () => {
     tool.sanitize(undefined, { points: [{ x: 1, y: 2 }], regression: false }),
   ).toEqual({ points: [{ x: 1, y: 2 }], regression: false });
   expect(normalizeToolId("regression")).toBe("regression");
+});
+
+test("pcaSandbox is the dataset-free PCA sandbox", () => {
+  const tool = getTool("pcaSandbox");
+  expect(tool.label).toBe("PCA sandbox");
+  expect(tool.needsDataset).toBe(false);
+  expect(tool.canUse(frame)).toBe(true);
+  expect(tool.defaultOptions(undefined)).toEqual({ points: [] });
+  expect(
+    tool.sanitize(undefined, { points: [{ x: -3, y: 40 }], meancenter: false }),
+  ).toEqual({ points: [{ x: -3, y: 40 }], meancenter: false });
+  expect(normalizeToolId("pcaSandbox")).toBe("pcaSandbox");
+});
+
+test("logitSandbox is the dataset-free logit sandbox", () => {
+  const tool = getTool("logitSandbox");
+  expect(tool.label).toBe("Logit sandbox");
+  expect(tool.needsDataset).toBe(false);
+  expect(tool.canUse(frame)).toBe(true);
+  expect(tool.defaultOptions(undefined)).toEqual({ points: [] });
+  expect(
+    tool.sanitize(undefined, {
+      points: [
+        { x: 12, y: 1 },
+        { x: 8, y: 0.5 },
+      ],
+      legendLoc: "topright",
+    }),
+  ).toEqual({ points: [{ x: 12, y: 1 }], legendLoc: "topright" });
+  expect(normalizeToolId("logitSandbox")).toBe("logitSandbox");
 });
 
 test("the simulations need no dataset and work without a frame", () => {

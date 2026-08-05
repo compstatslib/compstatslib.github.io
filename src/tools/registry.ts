@@ -39,6 +39,16 @@ import {
   sanitizeRegressionOptions,
   type RegressionCellOptions,
 } from "./regression";
+import {
+  defaultPcaSandboxOptions,
+  sanitizePcaSandboxOptions,
+  type PcaSandboxCellOptions,
+} from "./pcaSandbox";
+import {
+  defaultLogitSandboxOptions,
+  sanitizeLogitSandboxOptions,
+  type LogitSandboxCellOptions,
+} from "./logitSandbox";
 
 /** Ids of every tool an analysis cell can carry; widens per tool phase. */
 export type ToolId =
@@ -47,6 +57,8 @@ export type ToolId =
   | "pca"
   | "logit"
   | "regression"
+  | "pcaSandbox"
+  | "logitSandbox"
   | "tTest"
   | "sampling"
   | "sampleCi"
@@ -59,6 +71,8 @@ export type AnalysisOptions =
   | PcaCellOptions
   | LogitCellOptions
   | RegressionCellOptions
+  | PcaSandboxCellOptions
+  | LogitSandboxCellOptions
   | TTestCellOptions
   | SamplingCellOptions
   | SampleCiCellOptions
@@ -176,13 +190,25 @@ const matrixInverse = simulation(
   (saved) => sanitizeMatrixInverseOptions(saved as Partial<MatrixInverseCellOptions>),
 );
 
-// The sandbox is dataset-free like the simulations, but sits with its 2D
-// data kin in the chooser: it teaches the same regression the data tools fit.
+// The sandboxes are dataset-free like the simulations, but sit with their 2D
+// data kin in the chooser: they teach the same models the data tools fit.
 const regression = simulation(
   "regression",
   "Regression sandbox",
   defaultRegressionOptions,
   (saved) => sanitizeRegressionOptions(saved as Partial<RegressionCellOptions>),
+);
+const pcaSandbox = simulation(
+  "pcaSandbox",
+  "PCA sandbox",
+  defaultPcaSandboxOptions,
+  (saved) => sanitizePcaSandboxOptions(saved as Partial<PcaSandboxCellOptions>),
+);
+const logitSandbox = simulation(
+  "logitSandbox",
+  "Logit sandbox",
+  defaultLogitSandboxOptions,
+  (saved) => sanitizeLogitSandboxOptions(saved as Partial<LogitSandboxCellOptions>),
 );
 
 /** Every registered tool, in chooser order: data tools, then simulations. */
@@ -192,6 +218,8 @@ export const toolList: readonly ToolDefinition[] = [
   pca,
   logit,
   regression,
+  pcaSandbox,
+  logitSandbox,
   tTest,
   sampling,
   sampleCi,
