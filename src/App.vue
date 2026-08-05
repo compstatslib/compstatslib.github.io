@@ -9,7 +9,7 @@ import { createDatasetList } from "./data/useDatasets";
 import { createImportFlow } from "./data/importFlow";
 import { createPersistenceGuard } from "./data/persistence";
 import { demoDatasets, type DemoDataset } from "./data/demos";
-import { defaultScatter3dOptions } from "./tools/scatter3d";
+import { getTool, type ToolId } from "./tools/registry";
 import TextCellView from "./components/TextCellView.vue";
 import AnalysisCellView from "./components/AnalysisCellView.vue";
 import DataDrawer from "./components/DataDrawer.vue";
@@ -57,11 +57,11 @@ async function addText(at?: number): Promise<void> {
   await notebook.addTextCell(at);
 }
 
-async function addAnalysis(datasetId: string, at?: number): Promise<void> {
+async function addAnalysis(tool: ToolId, datasetId: string, at?: number): Promise<void> {
   const dataset = datasetList.datasets.value.find((d) => d.id === datasetId);
   if (!dataset) return;
   void ensurePersisted();
-  await notebook.addAnalysisCell(datasetId, defaultScatter3dOptions(dataset.frame), at);
+  await notebook.addAnalysisCell(tool, datasetId, getTool(tool).defaultOptions(dataset.frame), at);
 }
 </script>
 
@@ -111,7 +111,7 @@ async function addAnalysis(datasetId: string, at?: number): Promise<void> {
             compact
             :datasets="datasetList.datasets.value"
             @add-text="addText(index)"
-            @add-analysis="(datasetId) => addAnalysis(datasetId, index)"
+            @add-analysis="(tool, datasetId) => addAnalysis(tool, datasetId, index)"
           />
           <TextCellView
             v-if="cell.kind === 'text'"
@@ -137,7 +137,7 @@ async function addAnalysis(datasetId: string, at?: number): Promise<void> {
           <AddCellBar
             :datasets="datasetList.datasets.value"
             @add-text="addText()"
-            @add-analysis="(datasetId) => addAnalysis(datasetId)"
+            @add-analysis="(tool, datasetId) => addAnalysis(tool, datasetId)"
           />
         </div>
       </main>

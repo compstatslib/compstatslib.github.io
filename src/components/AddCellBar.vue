@@ -1,27 +1,46 @@
 <script setup lang="ts">
 // The add-cell control: the dashed bar at the end of the document, or — with
 // `compact` — a hover-revealed insertion divider between cells (D8).
-// "+ analysis" opens a dataset picker; datasets without three numeric
-// columns cannot back a 3D scatter, so they are disabled in the list.
-import { ref } from "vue";
+// "+ analysis" opens the tool chooser (Phase 4): a tool select from the
+// registry plus a dataset select; datasets that cannot back the chosen tool
+// are disabled with the tool's hint.
+import { computed, ref } from "vue";
 import type { StoredDataset } from "../data/workspace";
-import { canPlotScatter3d } from "../tools/scatter3d";
+import { getTool, toolList, type ToolId } from "../tools/registry";
 
 const props = defineProps<{ datasets: StoredDataset[]; compact?: boolean }>();
-const emit = defineEmits<{ addText: []; addAnalysis: [datasetId: string] }>();
+const emit = defineEmits<{ addText: []; addAnalysis: [tool: ToolId, datasetId: string] }>();
 
 const picking = ref(false);
+const toolId = ref<ToolId>(toolList[0]!.id);
 const datasetId = ref("");
+
+const tool = computed(() => getTool(toolId.value));
+
+function defaultDataset(): string {
+  return props.datasets.find((d) => tool.value.canUse(d.frame))?.id ?? "";
+}
 
 function openPicker(): void {
   picking.value = true;
-  datasetId.value = props.datasets.find((d) => canPlotScatter3d(d.frame))?.id ?? "";
+  datasetId.value = defaultDataset();
 }
 
+function pickTool(): void {
+  if (datasetId.value === "" || !canBack(datasetId.value)) datasetId.value = defaultDataset();
+}
+
+function canBack(id: string): boolean {
+  const dataset = props.datasets.find((d) => d.id === id);
+  return dataset !== undefined && tool.value.canUse(dataset.frame);
+}
+
+const ready = computed(() => !tool.value.needsDataset || datasetId.value !== "");
+
 function confirm(): void {
-  if (datasetId.value === "") return;
+  if (!ready.value) return;
   picking.value = false;
-  emit("addAnalysis", datasetId.value);
+  emit("addAnalysis", toolId.value, datasetId.value);
 }
 </script>
 
@@ -36,21 +55,24 @@ function confirm(): void {
         >
       </template>
       <template v-else>
-        <label>
-          3D scatter of
+        <select v-model="toolId" class="tool" @change="pickTool">
+          <option v-for="t in toolList" :key="t.id" :value="t.id">{{ t.label }}</option>
+        </select>
+        <label v-if="tool.needsDataset">
+          of
           <select v-model="datasetId">
             <option
               v-for="dataset in datasets"
               :key="dataset.id"
               :value="dataset.id"
-              :disabled="!canPlotScatter3d(dataset.frame)"
+              :disabled="!tool.canUse(dataset.frame)"
             >
               {{ dataset.name
-              }}{{ canPlotScatter3d(dataset.frame) ? "" : " (needs 3 numeric columns)" }}
+              }}{{ tool.canUse(dataset.frame) ? "" : ` (${tool.datasetHint})` }}
             </option>
           </select>
         </label>
-        <button :disabled="datasetId === ''" @click="confirm">Add</button>
+        <button :disabled="!ready" @click="confirm">Add</button>
         <button @click="picking = false">Cancel</button>
       </template>
     </div>
@@ -98,10 +120,6 @@ label {
 select {
   font: inherit;
   font-size: 14px;
-}
-.hint {
-  font-size: 13px;
-  color: var(--ink2);
 }
 
 /* Compact divider: a thin strip whose pill of controls appears on hover

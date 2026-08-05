@@ -1,12 +1,16 @@
 <script setup lang="ts">
-// An analysis card in the document: header (dataset picker, viewport-size
-// presets, delete) around the scatter card. Option and dataset changes go up
-// as a patch for the notebook controller to persist (PLAN-001 tasks 3.1a/3.2).
-import { computed } from "vue";
+// An analysis card in the document: header (tool tag, dataset picker,
+// viewport-size presets) around the tool's card component, dispatched by the
+// cell's tool id (Phase 4). Option and dataset changes go up as a patch for
+// the notebook controller to persist (PLAN-001 tasks 3.1a/3.2).
+import { computed, type Component } from "vue";
 import type { AnalysisCell, StoredDataset } from "../data/workspace";
 import type { AnalysisCellChanges } from "../notebook/notebook";
+import { getTool, type ToolId } from "../tools/registry";
 import Scatter3dCard from "./Scatter3dCard.vue";
 import CellToolbar from "./CellToolbar.vue";
+
+const CARDS: Record<ToolId, Component> = { scatter3d: Scatter3dCard };
 
 const props = defineProps<{
   cell: AnalysisCell;
@@ -39,7 +43,7 @@ function rebind(event: Event): void {
 <template>
   <section class="analysis-cell">
     <header>
-      <span class="tag">3D scatter ·</span>
+      <span class="tag">{{ getTool(cell.tool).label }} ·</span>
       <select class="dataset" :value="cell.datasetId" @change="rebind">
         <option v-if="!dataset" :value="cell.datasetId">missing dataset</option>
         <option v-for="d in datasets" :key="d.id" :value="d.id">{{ d.name }}</option>
@@ -65,12 +69,13 @@ function rebind(event: Event): void {
       @down="emit('move', cell.id, 'down')"
       @remove="emit('remove', cell.id)"
     />
-    <Scatter3dCard
+    <component
+      :is="CARDS[cell.tool]"
       v-if="dataset"
       :frame="dataset.frame"
       :saved="cell.options"
       :height="cell.height"
-      @change="(options) => emit('patch', cell.id, { options })"
+      @change="(options: AnalysisCell['options']) => emit('patch', cell.id, { options })"
     />
     <p v-else class="error">
       The dataset for this card is no longer in the workspace. Pick another
