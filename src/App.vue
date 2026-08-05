@@ -58,10 +58,18 @@ async function addText(at?: number): Promise<void> {
 }
 
 async function addAnalysis(tool: ToolId, datasetId: string, at?: number): Promise<void> {
-  const dataset = datasetList.datasets.value.find((d) => d.id === datasetId);
-  if (!dataset) return;
+  const definition = getTool(tool);
+  const dataset = definition.needsDataset
+    ? datasetList.datasets.value.find((d) => d.id === datasetId)
+    : undefined;
+  if (definition.needsDataset && !dataset) return;
   void ensurePersisted();
-  await notebook.addAnalysisCell(tool, datasetId, getTool(tool).defaultOptions(dataset.frame), at);
+  await notebook.addAnalysisCell(
+    tool,
+    dataset?.id,
+    definition.defaultOptions(dataset?.frame),
+    at,
+  );
 }
 </script>
 

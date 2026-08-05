@@ -1,0 +1,171 @@
+<script setup lang="ts">
+// The sampling-distribution card (PLAN-001 Phase 6): selects and a Sample
+// button over the library's plotSampling. The accumulated statistic history
+// (SamplingState) persists on the cell and is threaded back into every
+// draw; the draw stream itself is unseeded, as in the library's own demo —
+// a reload resumes the history, and the next press draws fresh samples.
+// Draws are explicit (no options watcher): a press already painted its
+// picture, and repainting on the state patch would blank the sample panel.
+import { onMounted, ref, watch } from "vue";
+import { plotSampling } from "@compstats/core";
+import { createSimCard } from "../tools/simCard";
+import {
+  REPS_CHOICES,
+  SAMPLE_SIZE_CHOICES,
+  samplingPopulation,
+  sanitizeSamplingOptions,
+  type SamplingCellOptions,
+} from "../tools/sampling";
+
+const props = defineProps<{
+  saved: Partial<SamplingCellOptions>;
+  height?: number;
+}>();
+const emit = defineEmits<{ change: [options: SamplingCellOptions] }>();
+
+const card = createSimCard(sanitizeSamplingOptions, props.saved, (options) =>
+  emit("change", options),
+);
+const surface = ref<HTMLCanvasElement | null>(null);
+const error = ref<string | null>(null);
+const collected = ref(card.options.value.state?.sampleTheta.length ?? 0);
+
+function sized(): HTMLCanvasElement | null {
+  const canvas = surface.value;
+  if (canvas === null) return null;
+  canvas.width = canvas.clientWidth || 640;
+  canvas.height = props.height ?? 420;
+  return canvas;
+}
+
+/** Repaint population and history without drawing new samples. */
+function repaint() {
+  const canvas = sized();
+  if (canvas === null) return;
+  const { sampleSize, state } = card.options.value;
+  try {
+    plotSampling(canvas, samplingPopulation(), { sampleSize, reps: 0, state });
+    error.value = null;
+  } catch (cause) {
+    error.value = cause instanceof Error ? cause.message : String(cause);
+  }
+}
+
+async function sample() {
+  const canvas = sized();
+  if (canvas === null) return;
+  const { sampleSize, reps, state } = card.options.value;
+  try {
+    const result = plotSampling(canvas, samplingPopulation(), {
+      sampleSize,
+      reps,
+      state,
+    });
+    collected.value = result.state.sampleTheta.length;
+    error.value = null;
+    await card.set({ state: result.state });
+  } catch (cause) {
+    error.value = cause instanceof Error ? cause.message : String(cause);
+  }
+}
+
+async function reset() {
+  await card.set({ state: undefined });
+  collected.value = 0;
+  repaint();
+}
+
+onMounted(repaint);
+watch(() => props.height, repaint);
+
+const selection = (event: Event): number =>
+  Number((event.target as HTMLSelectElement).value);
+</script>
+
+<template>
+  <section class="sampling-card">
+    <div class="controls">
+      <label>
+        sample size
+        <select
+          :value="card.options.value.sampleSize"
+          @change="card.set({ sampleSize: selection($event) })"
+        >
+          <option v-for="size in SAMPLE_SIZE_CHOICES" :key="size" :value="size">
+            {{ size }}
+          </option>
+        </select>
+      </label>
+      <label>
+        repetitions
+        <select
+          :value="card.options.value.reps"
+          @change="card.set({ reps: selection($event) })"
+        >
+          <option v-for="reps in REPS_CHOICES" :key="reps" :value="reps">
+            {{ reps }}
+          </option>
+        </select>
+      </label>
+      <button class="action" @click="sample">Sample</button>
+      <button class="action" @click="reset">Reset</button>
+      <span class="readout">statistics collected: {{ collected }}</span>
+    </div>
+    <canvas ref="surface" class="surface"></canvas>
+    <p v-if="error" class="error">{{ error }}</p>
+  </section>
+</template>
+
+<style scoped>
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 8px;
+  align-items: center;
+}
+.controls label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+}
+.controls select {
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 3px 6px;
+  font-size: 13px;
+  background: var(--surface);
+}
+.action {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  font-size: 13px;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+.action:hover {
+  background: var(--fill-lite);
+}
+.readout {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ink2);
+}
+.surface {
+  display: block;
+  width: 100%;
+  border: 1px solid #e3e7ea;
+  border-radius: 8px;
+  box-shadow: 0 1px 2px rgba(30, 36, 42, 0.06), 0 4px 12px rgba(30, 36, 42, 0.08);
+}
+.error {
+  font-size: 14px;
+  color: #b04a2f;
+  background: #fdf3f0;
+  border: 1px solid #e8bcae;
+  border-radius: 6px;
+  padding: 10px 12px;
+}
+</style>

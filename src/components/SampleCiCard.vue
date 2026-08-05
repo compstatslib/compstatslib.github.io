@@ -1,0 +1,147 @@
+<script setup lang="ts">
+// The CI-coverage card (PLAN-001 Phase 6): number inputs over the library's
+// plotSampleCi. One call draws one whole simulation from the cell's stored
+// seed, so the picture survives a reload exactly; Resample stores a fresh
+// seed, which is a new picture.
+import { computed, onMounted, ref, watch } from "vue";
+import { plotSampleCi, seededRng } from "@compstats/core";
+import type { SampleCiSimulation } from "@compstats/core";
+import { createSimCard } from "../tools/simCard";
+import {
+  SAMPLE_CI_RANGES,
+  newSampleCiSeed,
+  sanitizeSampleCiOptions,
+  type SampleCiCellOptions,
+} from "../tools/sampleCi";
+
+const props = defineProps<{
+  saved: Partial<SampleCiCellOptions>;
+  height?: number;
+}>();
+const emit = defineEmits<{ change: [options: SampleCiCellOptions] }>();
+
+const card = createSimCard(sanitizeSampleCiOptions, props.saved, (options) =>
+  emit("change", options),
+);
+const surface = ref<HTMLCanvasElement | null>(null);
+const error = ref<string | null>(null);
+const simulation = ref<SampleCiSimulation | null>(null);
+
+const missNote = computed(() => {
+  if (simulation.value === null) return null;
+  const misses = simulation.value.intervals.filter(
+    (interval) => interval.excludesPopulationMean,
+  ).length;
+  return `${misses} of ${simulation.value.intervals.length} intervals miss the population mean.`;
+});
+
+function draw() {
+  const canvas = surface.value;
+  if (canvas === null) return;
+  canvas.width = canvas.clientWidth || 640;
+  canvas.height = props.height ?? 420;
+  const { numSamples, sampleSize, seed } = card.options.value;
+  try {
+    simulation.value = plotSampleCi(canvas, {
+      numSamples,
+      sampleSize,
+      rng: seededRng(seed),
+    });
+    error.value = null;
+  } catch (cause) {
+    error.value = cause instanceof Error ? cause.message : String(cause);
+  }
+}
+
+onMounted(draw);
+watch(card.options, draw);
+watch(() => props.height, draw);
+
+const entry = (event: Event): number => Number((event.target as HTMLInputElement).value);
+</script>
+
+<template>
+  <section class="sampleci-card">
+    <div class="controls">
+      <label>
+        samples
+        <input
+          :value="card.options.value.numSamples"
+          type="number"
+          :min="SAMPLE_CI_RANGES.numSamples.min"
+          :max="SAMPLE_CI_RANGES.numSamples.max"
+          @change="card.set({ numSamples: entry($event) })"
+        />
+      </label>
+      <label>
+        sample size
+        <input
+          :value="card.options.value.sampleSize"
+          type="number"
+          :min="SAMPLE_CI_RANGES.sampleSize.min"
+          :max="SAMPLE_CI_RANGES.sampleSize.max"
+          @change="card.set({ sampleSize: entry($event) })"
+        />
+      </label>
+      <button class="action" @click="card.set({ seed: newSampleCiSeed() })">
+        Resample
+      </button>
+    </div>
+    <canvas ref="surface" class="surface"></canvas>
+    <p v-if="error" class="error">{{ error }}</p>
+    <p v-else-if="missNote" class="note">{{ missNote }}</p>
+  </section>
+</template>
+
+<style scoped>
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 8px;
+  align-items: center;
+}
+.controls label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+}
+.controls input[type="number"] {
+  width: 70px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 3px 6px;
+  font-size: 13px;
+}
+.action {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  font-size: 13px;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+.action:hover {
+  background: var(--fill-lite);
+}
+.surface {
+  display: block;
+  width: 100%;
+  border: 1px solid #e3e7ea;
+  border-radius: 8px;
+  box-shadow: 0 1px 2px rgba(30, 36, 42, 0.06), 0 4px 12px rgba(30, 36, 42, 0.08);
+}
+.note {
+  font-size: 13px;
+  color: #5d6670;
+}
+.error {
+  font-size: 14px;
+  color: #b04a2f;
+  background: #fdf3f0;
+  border: 1px solid #e8bcae;
+  border-radius: 6px;
+  padding: 10px 12px;
+}
+</style>

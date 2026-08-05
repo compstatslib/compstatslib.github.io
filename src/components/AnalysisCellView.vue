@@ -9,11 +9,19 @@ import type { AnalysisCellChanges } from "../notebook/notebook";
 import { getTool, type ToolId } from "../tools/registry";
 import Scatter3dCard from "./Scatter3dCard.vue";
 import Moderation3dCard from "./Moderation3dCard.vue";
+import TTestCard from "./TTestCard.vue";
+import SamplingCard from "./SamplingCard.vue";
+import SampleCiCard from "./SampleCiCard.vue";
+import MatrixInverseCard from "./MatrixInverseCard.vue";
 import CellToolbar from "./CellToolbar.vue";
 
 const CARDS: Record<ToolId, Component> = {
   scatter3d: Scatter3dCard,
   moderation3d: Moderation3dCard,
+  tTest: TTestCard,
+  sampling: SamplingCard,
+  sampleCi: SampleCiCard,
+  matrixInverse: MatrixInverseCard,
 };
 
 const props = defineProps<{
@@ -35,6 +43,8 @@ const SIZES = [
 ];
 const DEFAULT_HEIGHT = 420;
 
+const tool = computed(() => getTool(props.cell.tool));
+
 const dataset = computed(() =>
   props.datasets.find((candidate) => candidate.id === props.cell.datasetId),
 );
@@ -47,8 +57,8 @@ function rebind(event: Event): void {
 <template>
   <section class="analysis-cell">
     <header>
-      <span class="tag">{{ getTool(cell.tool).label }} ·</span>
-      <select class="dataset" :value="cell.datasetId" @change="rebind">
+      <span class="tag">{{ tool.label }}<template v-if="tool.needsDataset"> ·</template></span>
+      <select v-if="tool.needsDataset" class="dataset" :value="cell.datasetId" @change="rebind">
         <option v-if="!dataset" :value="cell.datasetId">missing dataset</option>
         <option v-for="d in datasets" :key="d.id" :value="d.id">{{ d.name }}</option>
       </select>
@@ -75,7 +85,14 @@ function rebind(event: Event): void {
     />
     <component
       :is="CARDS[cell.tool]"
-      v-if="dataset"
+      v-if="!tool.needsDataset"
+      :saved="cell.options"
+      :height="cell.height"
+      @change="(options: AnalysisCell['options']) => emit('patch', cell.id, { options })"
+    />
+    <component
+      :is="CARDS[cell.tool]"
+      v-else-if="dataset"
       :frame="dataset.frame"
       :saved="cell.options"
       :height="cell.height"
