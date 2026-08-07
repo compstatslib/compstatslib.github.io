@@ -19,6 +19,7 @@ import DataDrawer from "./DataDrawer.vue";
 import ImportDialog from "./ImportDialog.vue";
 import AddCellBar from "./AddCellBar.vue";
 import ProjectsMenu from "./ProjectsMenu.vue";
+import ShellBar from "./ShellBar.vue";
 
 const props = defineProps<{
   project: ProjectEntry;
@@ -109,8 +110,7 @@ async function addAnalysis(tool: ToolId, datasetId: string, at?: number): Promis
 
 <template>
   <div class="shell">
-    <header class="topbar">
-      <span class="brand">compstats</span>
+    <ShellBar active="notebook">
       <ProjectsMenu
         :projects="props.projects"
         :current-id="props.project.id"
@@ -126,10 +126,10 @@ async function addAnalysis(tool: ToolId, datasetId: string, at?: number): Promis
         placeholder="Untitled notebook"
         @change="changeTitle(($event.target as HTMLInputElement).value)"
       />
-      <button class="export" title="Download this project as a file" @click="exportCurrent">
+      <button class="export" title="Download this notebook as a file" @click="exportCurrent">
         Export
       </button>
-    </header>
+    </ShellBar>
 
     <div class="body">
       <aside :class="{ open: drawerOpen }">
@@ -204,19 +204,6 @@ async function addAnalysis(tool: ToolId, datasetId: string, at?: number): Promis
   height: 100vh;
   display: flex;
   flex-direction: column;
-}
-.topbar {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  background: var(--surface);
-  border-bottom: 1px solid var(--line);
-  padding: 10px 20px;
-}
-.brand {
-  font-family: var(--font-mono);
-  font-size: 15px;
-  font-weight: 600;
 }
 .title {
   font: inherit;

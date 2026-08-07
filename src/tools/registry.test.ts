@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import type { DataFrame } from "@compstats/core";
-import { getTool, normalizeToolId, toolList } from "./registry";
+import { galleryGroups, getTool, normalizeToolId, toolList } from "./registry";
 
 const frame: DataFrame = {
   a: [1, 2, 3],
@@ -173,4 +173,39 @@ test("normalizeToolId maps missing or unknown ids to scatter3d", () => {
   expect(normalizeToolId(undefined)).toBe("scatter3d");
   expect(normalizeToolId("no-such-tool")).toBe("scatter3d");
   expect(normalizeToolId("scatter3d")).toBe("scatter3d");
+});
+
+test("every tool carries a group and a one-line blurb for the gallery", () => {
+  for (const tool of toolList) {
+    expect(["simulations", "sandboxes", "data"]).toContain(tool.group);
+    expect(tool.blurb.length).toBeGreaterThan(0);
+  }
+});
+
+test("gallery groups run simulations, then sandboxes, then with-your-data", () => {
+  expect(galleryGroups.map((group) => group.id)).toEqual([
+    "simulations",
+    "sandboxes",
+    "data",
+  ]);
+  expect(galleryGroups.map((group) => group.tools.map((tool) => tool.id))).toEqual([
+    ["tTest", "sampling", "sampleCi", "matrixInverse"],
+    ["regression", "pcaSandbox", "logitSandbox"],
+    ["scatter3d", "moderation3d", "pca", "logit"],
+  ]);
+});
+
+test("gallery groups carry their captions and cover every tool once", () => {
+  for (const group of galleryGroups) {
+    expect(group.name.length).toBeGreaterThan(0);
+    expect(group.caption.length).toBeGreaterThan(0);
+    for (const tool of group.tools) expect(tool.group).toBe(group.id);
+  }
+  const covered = galleryGroups.flatMap((group) => group.tools.map((t) => t.id));
+  expect([...covered].sort()).toEqual(toolList.map((t) => t.id).sort());
+});
+
+test("the chooser order of toolList is unchanged by the gallery grouping", () => {
+  expect(toolList[0]!.id).toBe("scatter3d");
+  expect(toolList.length).toBe(11);
 });

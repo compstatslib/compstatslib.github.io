@@ -148,7 +148,7 @@ function askRemove(id: string): void {
     <p class="honesty">
       Datasets stay in this browser only. Nothing uploads. The browser can
       remove this storage to free space. Use the Export button to keep a
-      project file. That file is the durable save.
+      notebook file. That file is the durable save.
     </p>
   </div>
 </template>

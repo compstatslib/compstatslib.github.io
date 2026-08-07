@@ -78,6 +78,9 @@ export type AnalysisOptions =
   | SampleCiCellOptions
   | MatrixInverseCellOptions;
 
+/** Gallery family of a tool (PLAN-003 Q7); orders the gallery, not the chooser. */
+export type ToolGroup = "simulations" | "sandboxes" | "data";
+
 /**
  * One entry of the tool registry (PLAN-001 Phase 4): everything the chooser,
  * the cell dispatcher, and the persistence layer need to know about a tool
@@ -87,6 +90,10 @@ export interface ToolDefinition {
   readonly id: ToolId;
   /** Chooser and card-header label. */
   readonly label: string;
+  /** Gallery family (PLAN-003 Q7). */
+  readonly group: ToolGroup;
+  /** One-line gallery description (PLAN-003 Q7). */
+  readonly blurb: string;
   /** False for the concept simulations (Phase 6), which take no dataset. */
   readonly needsDataset: boolean;
   /** Why a dataset cannot back this tool; shown on disabled chooser rows. */
@@ -102,6 +109,8 @@ export interface ToolDefinition {
 const scatter3d: ToolDefinition = {
   id: "scatter3d",
   label: "3D scatter",
+  group: "data",
+  blurb: "See three numeric columns as one rotatable cloud of points.",
   needsDataset: true,
   datasetHint: "needs 3 numeric columns",
   canUse: canPlotScatter3d,
@@ -112,6 +121,8 @@ const scatter3d: ToolDefinition = {
 const moderation3d: ToolDefinition = {
   id: "moderation3d",
   label: "Moderation surface",
+  group: "data",
+  blurb: "Fit y ~ x × z and see the interaction as a tilted surface.",
   needsDataset: true,
   datasetHint: "needs 3 numeric columns",
   canUse: canPlotModeration3d,
@@ -128,6 +139,8 @@ const moderation3d: ToolDefinition = {
 const pca: ToolDefinition = {
   id: "pca",
   label: "PCA",
+  group: "data",
+  blurb: "Find the directions that carry the most variance in your columns.",
   needsDataset: true,
   datasetHint: "needs 2 numeric columns",
   canUse: canPlotPca,
@@ -139,6 +152,8 @@ const pca: ToolDefinition = {
 const logit: ToolDefinition = {
   id: "logit",
   label: "Logistic regression",
+  group: "data",
+  blurb: "Fit an S-curve from a numeric predictor to a 0/1 outcome.",
   needsDataset: true,
   datasetHint: "needs a 0/1 column and a numeric predictor",
   canUse: canPlotLogit,
@@ -147,16 +162,20 @@ const logit: ToolDefinition = {
     sanitizeLogitOptions(frame as DataFrame, saved as Partial<LogitCellOptions>),
 };
 
-/** Shared shape of the dataset-free concept simulations (Phase 6). */
-function simulation(
+/** Shared shape of the dataset-free tools: simulations and sandboxes. */
+function datasetFree(
   id: ToolId,
   label: string,
+  group: ToolGroup,
+  blurb: string,
   defaults: () => AnalysisOptions,
   sanitize: (saved: AnalysisOptions) => AnalysisOptions,
 ): ToolDefinition {
   return {
     id,
     label,
+    group,
+    blurb,
     needsDataset: false,
     datasetHint: "",
     canUse: () => true,
@@ -165,48 +184,62 @@ function simulation(
   };
 }
 
-const tTest = simulation(
+const tTest = datasetFree(
   "tTest",
   "t-test power",
+  "simulations",
+  "See how effect size, alpha, and n move statistical power.",
   defaultTTestOptions,
   (saved) => sanitizeTTestOptions(saved as Partial<TTestCellOptions>),
 );
-const sampling = simulation(
+const sampling = datasetFree(
   "sampling",
   "Sampling distribution",
+  "simulations",
+  "Draw repeated samples and watch their means pile up.",
   defaultSamplingOptions,
   (saved) => sanitizeSamplingOptions(saved as Partial<SamplingCellOptions>),
 );
-const sampleCi = simulation(
+const sampleCi = datasetFree(
   "sampleCi",
   "CI coverage",
+  "simulations",
+  "Draw repeated intervals and count how many catch the mean.",
   () => defaultSampleCiOptions(),
   (saved) => sanitizeSampleCiOptions(saved as Partial<SampleCiCellOptions>),
 );
-const matrixInverse = simulation(
+const matrixInverse = datasetFree(
   "matrixInverse",
   "Matrix inverse",
+  "simulations",
+  "See a matrix and its inverse as paired geometry.",
   defaultMatrixInverseOptions,
   (saved) => sanitizeMatrixInverseOptions(saved as Partial<MatrixInverseCellOptions>),
 );
 
 // The sandboxes are dataset-free like the simulations, but sit with their 2D
 // data kin in the chooser: they teach the same models the data tools fit.
-const regression = simulation(
+const regression = datasetFree(
   "regression",
   "Regression sandbox",
+  "sandboxes",
+  "Click to place points and watch the fit line follow.",
   defaultRegressionOptions,
   (saved) => sanitizeRegressionOptions(saved as Partial<RegressionCellOptions>),
 );
-const pcaSandbox = simulation(
+const pcaSandbox = datasetFree(
   "pcaSandbox",
   "PCA sandbox",
+  "sandboxes",
+  "Place points, then rotate the axes onto the variance.",
   defaultPcaSandboxOptions,
   (saved) => sanitizePcaSandboxOptions(saved as Partial<PcaSandboxCellOptions>),
 );
-const logitSandbox = simulation(
+const logitSandbox = datasetFree(
   "logitSandbox",
   "Logit sandbox",
+  "sandboxes",
+  "Place 0s and 1s and see the curve bend.",
   defaultLogitSandboxOptions,
   (saved) => sanitizeLogitSandboxOptions(saved as Partial<LogitSandboxCellOptions>),
 );
@@ -224,6 +257,39 @@ export const toolList: readonly ToolDefinition[] = [
   sampling,
   sampleCi,
   matrixInverse,
+];
+
+/** One gallery section: a family of tools with its heading and caption. */
+export interface GalleryGroup {
+  readonly id: ToolGroup;
+  readonly name: string;
+  readonly caption: string;
+  readonly tools: readonly ToolDefinition[];
+}
+
+/**
+ * The gallery's presentation order (PLAN-003 Q7): the zero-data families
+ * greet a visitor who owns nothing yet. The chooser keeps toolList's order.
+ */
+export const galleryGroups: readonly GalleryGroup[] = [
+  {
+    id: "simulations",
+    name: "Simulations",
+    caption: "explore a concept with sliders — no data needed",
+    tools: [tTest, sampling, sampleCi, matrixInverse],
+  },
+  {
+    id: "sandboxes",
+    name: "Sandboxes",
+    caption: "create your own data — click to place points",
+    tools: [regression, pcaSandbox, logitSandbox],
+  },
+  {
+    id: "data",
+    name: "With your data",
+    caption: "upload a CSV, or start from a bundled demo",
+    tools: [scatter3d, moderation3d, pca, logit],
+  },
 ];
 
 const byId = new Map(toolList.map((tool) => [tool.id, tool]));

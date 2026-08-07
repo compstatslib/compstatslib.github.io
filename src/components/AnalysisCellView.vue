@@ -3,36 +3,12 @@
 // viewport-size presets) around the tool's card component, dispatched by the
 // cell's tool id (Phase 4). Option and dataset changes go up as a patch for
 // the notebook controller to persist (PLAN-001 tasks 3.1a/3.2).
-import { computed, type Component } from "vue";
+import { computed } from "vue";
 import type { AnalysisCell, StoredDataset } from "../data/workspace";
 import type { AnalysisCellChanges } from "../notebook/notebook";
-import { getTool, type ToolId } from "../tools/registry";
-import Scatter3dCard from "./Scatter3dCard.vue";
-import Moderation3dCard from "./Moderation3dCard.vue";
-import PcaCard from "./PcaCard.vue";
-import LogitCard from "./LogitCard.vue";
-import RegressionCard from "./RegressionCard.vue";
-import PcaSandboxCard from "./PcaSandboxCard.vue";
-import LogitSandboxCard from "./LogitSandboxCard.vue";
-import TTestCard from "./TTestCard.vue";
-import SamplingCard from "./SamplingCard.vue";
-import SampleCiCard from "./SampleCiCard.vue";
-import MatrixInverseCard from "./MatrixInverseCard.vue";
+import { getTool } from "../tools/registry";
+import { TOOL_CARDS as CARDS } from "./toolCards";
 import CellToolbar from "./CellToolbar.vue";
-
-const CARDS: Record<ToolId, Component> = {
-  scatter3d: Scatter3dCard,
-  moderation3d: Moderation3dCard,
-  pca: PcaCard,
-  logit: LogitCard,
-  regression: RegressionCard,
-  pcaSandbox: PcaSandboxCard,
-  logitSandbox: LogitSandboxCard,
-  tTest: TTestCard,
-  sampling: SamplingCard,
-  sampleCi: SampleCiCard,
-  matrixInverse: MatrixInverseCard,
-};
 
 const props = defineProps<{
   cell: AnalysisCell;

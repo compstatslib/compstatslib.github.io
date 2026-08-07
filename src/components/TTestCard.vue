@@ -14,6 +14,8 @@ import {
 const props = defineProps<{
   saved: Partial<TTestCellOptions>;
   height?: number;
+  /** Workbench focus view (PLAN-003 Q5): controls beside the plot. */
+  layout?: "stacked" | "beside";
 }>();
 const emit = defineEmits<{ change: [options: TTestCellOptions] }>();
 
@@ -53,7 +55,7 @@ const checked = (event: Event): boolean => (event.target as HTMLInputElement).ch
 </script>
 
 <template>
-  <section class="ttest-card">
+  <section class="ttest-card" :class="layout ?? 'stacked'">
     <div class="controls">
       <label v-for="{ field, label } in SLIDERS" :key="field">
         {{ label }}
@@ -122,5 +124,31 @@ const checked = (event: Event): boolean => (event.target as HTMLInputElement).ch
   border: 1px solid #e8bcae;
   border-radius: 6px;
   padding: 10px 12px;
+}
+/* The workbench focus view (PLAN-003 Q5): plot left, controls in a
+   right-hand column, notes under the plot. Same markup as stacked. */
+.beside {
+  display: grid;
+  grid-template-areas:
+    "plot controls"
+    "foot controls";
+  grid-template-columns: minmax(0, 1fr) 240px;
+  grid-template-rows: auto auto;
+  align-items: start;
+  column-gap: 16px;
+}
+.beside .controls {
+  grid-area: controls;
+  flex-direction: column;
+  align-items: stretch;
+  margin-bottom: 0;
+}
+.beside .surface {
+  grid-area: plot;
+}
+.beside .note,
+.beside .error {
+  grid-area: foot;
+  margin-top: 8px;
 }
 </style>

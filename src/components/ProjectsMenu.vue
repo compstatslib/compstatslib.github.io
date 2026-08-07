@@ -54,8 +54,8 @@ function pickFile(event: Event): void {
 
 <template>
   <div class="projects">
-    <button class="trigger" title="Switch or manage projects" @click="menuOpen = !menuOpen">
-      Projects ▾
+    <button class="trigger" title="Switch or manage notebooks" @click="menuOpen = !menuOpen">
+      Notebooks ▾
     </button>
     <div v-if="menuOpen" class="backdrop" @click="menuOpen = false" />
     <div v-if="menuOpen" class="panel">
@@ -74,8 +74,8 @@ function pickFile(event: Event): void {
             :class="{ confirming: confirmingId === project.id }"
             :title="
               confirmingId === project.id
-                ? 'Click again to delete this project and its datasets'
-                : 'Delete project'
+                ? 'Click again to delete this notebook and its datasets'
+                : 'Delete notebook'
             "
             @click="askRemove(project.id)"
             @blur="confirmingId = null"
@@ -84,9 +84,9 @@ function pickFile(event: Event): void {
           </button>
         </li>
       </ul>
-      <button class="action" @click="create">+ New project</button>
+      <button class="action" @click="create">+ New notebook</button>
       <label class="action">
-        Import project file…
+        Import notebook file…
         <input type="file" accept=".json,application/json" @change="pickFile" />
       </label>
       <p v-if="importError" class="error">{{ importError }}</p>
