@@ -35,21 +35,19 @@ describe("defaultPcaOptions", () => {
 });
 
 describe("sanitizePcaOptions", () => {
-  test("keeps clicked points and the meancenter flag", () => {
+  test("keeps clicked points", () => {
     expect(
       sanitizePcaOptions({
         points: [
           { x: -12.5, y: 40 },
           { x: 3, y: 4 },
         ],
-        meancenter: false,
       }),
     ).toEqual({
       points: [
         { x: -12.5, y: 40 },
         { x: 3, y: 4 },
       ],
-      meancenter: false,
     });
   });
 
@@ -86,16 +84,17 @@ describe("sanitizePcaOptions", () => {
         points: [{ x: 1, y: 2 }],
         x: "mpg",
         y: "hp",
-        meancenter: false,
       } as never),
-    ).toEqual({ points: [{ x: 1, y: 2 }], meancenter: false });
+    ).toEqual({ points: [{ x: 1, y: 2 }] });
   });
 
-  test("keeps meancenter only as a boolean", () => {
+  // The arrows now always sit on the data center, as PCA defines them, so a
+  // save from the version that offered the choice loses the flag.
+  test("drops the retired meancenter flag", () => {
     const repaired = sanitizePcaOptions({
-      points: [],
-      meancenter: "yes" as unknown as boolean,
-    });
+      points: [{ x: 1, y: 2 }],
+      meancenter: false,
+    } as never);
     expect("meancenter" in repaired).toBe(false);
   });
 

@@ -18,8 +18,6 @@ export interface PcaCellOptions {
   readonly points: readonly Point[];
   /** Present only after a data load (Q18b). */
   readonly origin?: PointsOrigin;
-  /** Anchor the arrows on the middle of the data. The library defaults true. */
-  readonly meancenter?: boolean;
 }
 
 /** Columns either axis can take at load time: the numeric ones, in frame order. */
@@ -37,11 +35,11 @@ export function defaultPcaOptions(): PcaCellOptions {
 }
 
 /**
- * Repair saved options: keep the points that are real coordinate pairs, keep
- * a complete origin record, and keep the toggle only as a boolean. The
- * retired pre-Q18 fields (`source`, `x`, `y`) are not read, so they drop out
- * here; a data-side save is materialized before it reaches this
- * (`migratedImportOptions`).
+ * Repair saved options: keep the points that are real coordinate pairs and
+ * keep a complete origin record. Fields no longer read drop out here — the
+ * pre-Q18 source fields (`source`, `x`, `y`) and `meancenter`, the arrow
+ * anchor the card no longer offers. A data-side save is materialized before
+ * it reaches this (`migratedImportOptions`).
  */
 export function sanitizePcaOptions(
   saved: Partial<PcaCellOptions>,
@@ -49,9 +47,6 @@ export function sanitizePcaOptions(
   return {
     points: sanitizePoints(saved.points),
     ...sanitizeOrigin(saved.origin),
-    ...(typeof saved.meancenter === "boolean" && {
-      meancenter: saved.meancenter,
-    }),
   };
 }
 

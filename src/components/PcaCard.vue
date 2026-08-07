@@ -8,8 +8,8 @@
 // taken as it comes — no clamp and no plot-area test — because a point
 // outside the window is real state, clipped from view while it counts
 // towards the components (the interactivePca gadget's documented rule).
-// Clearing the points also clears the origin — the card returns to a pure
-// sketch.
+// Clearing belongs to the same data chrome, not here: points and a loaded
+// dataset are one thing to the user, so one control drops both.
 import { computed, onMounted, ref, watch } from "vue";
 import { eventPixel, pcaScale, plotPca } from "@compstats/core";
 import { createSimCard } from "../tools/simCard";
@@ -61,10 +61,10 @@ function draw() {
   canvas.height = props.height ?? 420;
   const options = card.options.value;
   try {
-    const result = plotPca(canvas, options.points, {
-      meancenter: options.meancenter ?? true,
-      ...windowOf(options),
-    });
+    // The arrows always sit on the data center: that is where principal
+    // components live. The library's `meancenter: false` anchor moves them to
+    // the origin without changing the components, so the app never asks.
+    const result = plotPca(canvas, options.points, windowOf(options));
     stats.value =
       result === null
         ? null
@@ -96,28 +96,11 @@ function addPoint(event: MouseEvent) {
 onMounted(draw);
 watch(card.options, draw);
 watch(() => props.height, draw);
-
-const checked = (event: Event): boolean => (event.target as HTMLInputElement).checked;
 </script>
 
 <template>
   <section class="pca-card" :class="layout ?? 'stacked'">
     <div class="controls">
-      <label>
-        <input
-          :checked="card.options.value.meancenter ?? true"
-          type="checkbox"
-          @change="card.set({ meancenter: checked($event) })"
-        />
-        anchor arrows on the mean
-      </label>
-      <button
-        type="button"
-        :disabled="card.options.value.points.length === 0"
-        @click="card.set({ points: [], origin: undefined })"
-      >
-        clear points
-      </button>
       <span class="readout">{{ card.options.value.points.length }} points</span>
     </div>
     <canvas ref="surface" class="surface clickable" @click="addPoint"></canvas>
@@ -126,8 +109,8 @@ const checked = (event: Event): boolean => (event.target as HTMLInputElement).ch
       <template v-else>
         <p v-if="origin" class="note">{{ originLabel(origin) }}</p>
         <p class="note">
-          Click to add points; from the third point the component arrows appear
-          and turn with every click.
+          If you click on the plot to add points, the component arrows appear
+          from the third point onward.
         </p>
         <p v-if="stats" class="note">{{ stats }}</p>
       </template>
@@ -144,27 +127,9 @@ const checked = (event: Event): boolean => (event.target as HTMLInputElement).ch
   gap: 12px;
   margin-bottom: 8px;
 }
-.controls label {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 14px;
-}
-.controls button {
-  font-size: 13px;
-  padding: 3px 10px;
-  border: 1px solid #cdd4da;
-  border-radius: 6px;
-  background: #fff;
-  cursor: pointer;
-}
-.controls button:disabled {
-  color: #9aa3ab;
-  cursor: default;
-}
 .readout {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--fs-sm);
   color: var(--ink2);
 }
 .surface {
@@ -178,7 +143,7 @@ const checked = (event: Event): boolean => (event.target as HTMLInputElement).ch
   cursor: crosshair;
 }
 .note {
-  font-size: 13px;
+  font-size: var(--fs-md);
   color: #5d6670;
   margin: 0 0 4px;
 }
@@ -186,7 +151,7 @@ const checked = (event: Event): boolean => (event.target as HTMLInputElement).ch
   margin-top: 8px;
 }
 .error {
-  font-size: 14px;
+  font-size: var(--fs-base);
   color: #b04a2f;
   background: #fdf3f0;
   border: 1px solid #e8bcae;
