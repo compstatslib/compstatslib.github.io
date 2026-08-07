@@ -10,6 +10,7 @@ import { createSimCard } from "../tools/simCard";
 import {
   SAMPLE_CI_RANGES,
   newSampleCiSeed,
+  sampleCiMissLines,
   sanitizeSampleCiOptions,
   type SampleCiCellOptions,
 } from "../tools/sampleCi";
@@ -29,13 +30,11 @@ const surface = ref<HTMLCanvasElement | null>(null);
 const error = ref<string | null>(null);
 const simulation = ref<SampleCiSimulation | null>(null);
 
-const missNote = computed(() => {
-  if (simulation.value === null) return null;
-  const misses = simulation.value.intervals.filter(
-    (interval) => interval.excludesPopulationMean,
-  ).length;
-  return `${misses} of ${simulation.value.intervals.length} intervals miss the population mean.`;
-});
+// One line per confidence level: the same sentence twice tells the reader
+// that the wider interval misses less often.
+const missNotes = computed(() =>
+  simulation.value === null ? [] : sampleCiMissLines(simulation.value),
+);
 
 function draw() {
   const canvas = surface.value;
@@ -91,7 +90,9 @@ const entry = (event: Event): number => Number((event.target as HTMLInputElement
     </div>
     <canvas ref="surface" class="surface"></canvas>
     <p v-if="error" class="error">{{ error }}</p>
-    <p v-else-if="missNote" class="note">{{ missNote }}</p>
+    <div v-else-if="missNotes.length > 0" class="note">
+      <p v-for="(line, index) in missNotes" :key="index">{{ line }}</p>
+    </div>
   </section>
 </template>
 
@@ -107,20 +108,20 @@ const entry = (event: Event): number => Number((event.target as HTMLInputElement
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 14px;
+  font-size: var(--fs-base);
 }
 .controls input[type="number"] {
   width: 70px;
   border: 1px solid var(--line);
   border-radius: 4px;
   padding: 3px 6px;
-  font-size: 13px;
+  font-size: var(--fs-md);
 }
 .action {
   border: 1px solid var(--line);
   border-radius: 6px;
   background: var(--surface);
-  font-size: 13px;
+  font-size: var(--fs-md);
   padding: 4px 10px;
   cursor: pointer;
 }
@@ -135,11 +136,14 @@ const entry = (event: Event): number => Number((event.target as HTMLInputElement
   box-shadow: 0 1px 2px rgba(30, 36, 42, 0.06), 0 4px 12px rgba(30, 36, 42, 0.08);
 }
 .note {
-  font-size: 13px;
+  font-size: var(--fs-md);
   color: #5d6670;
 }
+.note p {
+  margin: 2px 0;
+}
 .error {
-  font-size: 14px;
+  font-size: var(--fs-base);
   color: #b04a2f;
   background: #fdf3f0;
   border: 1px solid #e8bcae;
