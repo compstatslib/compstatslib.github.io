@@ -1,45 +1,45 @@
 import type { DataFrame } from "@compstats/core";
 import type { Scatter3dSpecOptions } from "@compstats/core/3d";
 import {
-  canPlotScatter3d,
-  defaultScatter3dOptions,
-  sanitizeScatter3dOptions,
-} from "./scatter3d";
-import {
-  canPlotModeration3d,
-  defaultModeration3dOptions,
-  sanitizeModeration3dOptions,
-  type Moderation3dOptions,
-} from "./moderation3d";
-import { defaultTTestOptions, sanitizeTTestOptions, type TTestCellOptions } from "./tTest";
-import {
-  defaultSamplingOptions,
-  sanitizeSamplingOptions,
-  type SamplingCellOptions,
-} from "./sampling";
-import {
-  defaultSampleCiOptions,
-  sanitizeSampleCiOptions,
-  type SampleCiCellOptions,
-} from "./sampleCi";
-import {
-  defaultMatrixInverseOptions,
-  sanitizeMatrixInverseOptions,
-  type MatrixInverseCellOptions,
-} from "./matrixInverse";
-import { canPlotPca, defaultPcaOptions, sanitizePcaOptions, type PcaCellOptions } from "./pca";
-import {
   canPlotLogit,
   defaultLogitOptions,
   sanitizeLogitOptions,
   type LogitCellOptions,
 } from "./logit";
 import {
+  defaultMatrixInverseOptions,
+  sanitizeMatrixInverseOptions,
+  type MatrixInverseCellOptions,
+} from "./matrixInverse";
+import {
+  canPlotModeration3d,
+  defaultModeration3dOptions,
+  sanitizeModeration3dOptions,
+  type Moderation3dOptions,
+} from "./moderation3d";
+import { canPlotPca, defaultPcaOptions, sanitizePcaOptions, type PcaCellOptions } from "./pca";
+import {
   canPlotRegression,
   defaultRegressionOptions,
   sanitizeRegressionOptions,
   type RegressionCellOptions,
 } from "./regression";
+import {
+  defaultSampleCiOptions,
+  sanitizeSampleCiOptions,
+  type SampleCiCellOptions,
+} from "./sampleCi";
+import {
+  defaultSamplingOptions,
+  sanitizeSamplingOptions,
+  type SamplingCellOptions,
+} from "./sampling";
+import {
+  canPlotScatter3d,
+  defaultScatter3dOptions,
+  sanitizeScatter3dOptions,
+} from "./scatter3d";
+import { defaultTTestOptions, sanitizeTTestOptions, type TTestCellOptions } from "./tTest";
 
 /** Ids of every tool an analysis cell can carry; widens per tool phase. */
 export type ToolId =
@@ -139,7 +139,7 @@ const pca: ToolDefinition = {
   id: "pca",
   label: "PCA",
   group: "models2d",
-  blurb: "Find the directions that carry the most variance in the points.",
+  blurb: "Interactively find the directions of most variance in data.",
   needsDataset: false,
   datasetHint: "needs 2 numeric columns",
   canUse: canPlotPca,
@@ -151,9 +151,9 @@ const logit: ToolDefinition = {
   id: "logit",
   label: "Logistic regression",
   group: "models2d",
-  blurb: "Fit an S-curve from a numeric predictor to a 0/1 outcome.",
+  blurb: "Interactively see an S-curve fit to a binary outcome.",
   needsDataset: false,
-  datasetHint: "needs a 0/1 column and a numeric predictor",
+  datasetHint: "needs a binary outcome and a continuous predictor",
   canUse: canPlotLogit,
   defaultOptions: () => defaultLogitOptions(),
   sanitize: (_frame, saved) => sanitizeLogitOptions(saved as Partial<LogitCellOptions>),
@@ -163,7 +163,7 @@ const regression: ToolDefinition = {
   id: "regression",
   label: "Regression",
   group: "models2d",
-  blurb: "Fit a line and watch it follow the points — sketched or yours.",
+  blurb: "Interactively see a regression line fit to data.",
   needsDataset: false,
   datasetHint: "needs 2 numeric columns",
   canUse: canPlotRegression,
@@ -251,19 +251,19 @@ export const galleryGroups: readonly GalleryGroup[] = [
   {
     id: "simulations",
     name: "Simulations",
-    caption: "explore a concept with sliders — no data needed",
+    caption: "explore concept by manipulating parameters — no data needed",
     tools: [tTest, sampling, sampleCi, matrixInverse],
   },
   {
     id: "models2d",
     name: "2D models",
-    caption: "sketch points by clicking, or bring your own data",
+    caption: "create data by clicking on these plots, or bring your own data",
     tools: [regression, pca, logit],
   },
   {
     id: "models3d",
     name: "3D models",
-    caption: "these need data — a demo is loaded, your CSV can replace it",
+    caption: "use demo data, or bring your own data",
     tools: [scatter3d, moderation3d],
   },
 ];

@@ -64,7 +64,7 @@ test("logit is a merged 2D model and delegates to its helpers", () => {
   expect(tool.label).toBe("Logistic regression");
   expect(tool.needsDataset).toBe(false);
   expect(tool.group).toBe("models2d");
-  expect(tool.datasetHint).toBe("needs a 0/1 column and a numeric predictor");
+  expect(tool.datasetHint).toBe("needs a binary outcome and a continuous predictor");
   expect(tool.canUse(withBinary)).toBe(true);
   // No column of only 0s and 1s: nothing can be the outcome.
   expect(tool.canUse(frame)).toBe(false);
