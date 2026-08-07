@@ -74,9 +74,11 @@ comments, docs, or searching.
 
 ## Prose style
 
-Use the `write-ste` skill when writing or revising prose (README, docs, PR
-descriptions, error messages, release notes): STE-flavored mode for general
-prose, strict mode for procedures and safety-critical text.
+Use the `write-ste` skill for **all** prose documents of this app — README,
+docs, PR descriptions, error messages, release notes, in-app copy, plan
+documents, and design sketches (the prose in `.claude/plans/*.html` included).
+STE-flavored mode for general prose, strict mode for procedures and
+safety-critical text. Apply it at writing time, not as an afterthought.
 
 ## Design sketches
 
