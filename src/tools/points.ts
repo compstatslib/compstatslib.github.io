@@ -1,31 +1,104 @@
-import { numericColumns } from "@compstats/core";
+import { isNumericColumn } from "@compstats/core";
 import type { DataFrame, Point } from "@compstats/core";
 
 /**
- * The side of a merged 2D tool that a cell shows (PLAN-003 Q17): points the
- * user clicked, or columns of the cell's dataset. Both sides persist in the
- * options at once — the source only picks the visible one.
+ * The record of a data load (PLAN-003 Q18b): which dataset and columns
+ * filled the points, and how many points clicks added after the load. The
+ * cell stores points, never column names — this record is the provenance
+ * a report prints, not a live binding.
  */
-export type AnalysisSource = "sketch" | "data";
+export interface PointsOrigin {
+  readonly dataset: string;
+  readonly x: string;
+  readonly y: string;
+  readonly edited: number;
+}
+
+/** Keep a complete origin record; spreadable so a malformed one vanishes. */
+export function sanitizeOrigin(saved: unknown): { origin?: PointsOrigin } {
+  if (typeof saved !== "object" || saved === null) {
+    return {};
+  }
+  const { dataset, x, y, edited } = saved as {
+    dataset?: unknown;
+    x?: unknown;
+    y?: unknown;
+    edited?: unknown;
+  };
+  if (
+    typeof dataset !== "string" ||
+    typeof x !== "string" ||
+    typeof y !== "string"
+  ) {
+    return {};
+  }
+  const count =
+    typeof edited === "number" && Number.isFinite(edited) && edited > 0
+      ? Math.floor(edited)
+      : 0;
+  return { origin: { dataset, x, y, edited: count } };
+}
+
+/** The provenance line the cards print under the plot (Q18b). */
+export function originLabel(origin: PointsOrigin): string {
+  const base = `From ${origin.dataset}: ${origin.x} × ${origin.y}`;
+  return origin.edited > 0 ? `${base} · edited (+${origin.edited} clicked)` : base;
+}
 
 /**
- * Read a saved source, inferring one for saves older than the merge: a save
- * with columns and no points came from a data tool, everything else starts
- * as a sketch.
+ * Two columns zipped into points. A row with a non-finite value on either
+ * axis is dropped at the zip — the stored points are already clean, which
+ * is the app-side na.omit. A missing or non-numeric column zips to nothing.
  */
-export function sourceOf(saved: {
-  readonly source?: unknown;
-  readonly points?: unknown;
-  readonly x?: unknown;
-  readonly y?: unknown;
-}): AnalysisSource {
-  if (saved.source === "sketch" || saved.source === "data") {
-    return saved.source;
+export function zipColumns(frame: DataFrame, x: string, y: string): Point[] {
+  const xs = frame[x];
+  const ys = frame[y];
+  if (
+    xs === undefined ||
+    ys === undefined ||
+    !isNumericColumn(xs) ||
+    !isNumericColumn(ys)
+  ) {
+    return [];
   }
-  return saved.points === undefined &&
-    (saved.x !== undefined || saved.y !== undefined)
-    ? "data"
-    : "sketch";
+  return xs.flatMap((value, row) => {
+    const other = ys[row] as number;
+    return Number.isFinite(value) && Number.isFinite(other)
+      ? [{ x: value, y: other }]
+      : [];
+  });
+}
+
+/**
+ * Bring a pre-Q18 save into the import model (Q18e). A save that showed its
+ * data side materializes the named columns of its dataset into points with
+ * a fresh origin — its hidden sketch clicks are gone, the visible picture
+ * survives. Without the dataset (or its columns) it falls to an empty
+ * sketch. The retired `source`/`x`/`y` fields are stripped in every case;
+ * a modern save passes through unchanged.
+ */
+export function migratedImportOptions(
+  saved: Record<string, unknown>,
+  dataset?: { readonly name: string; readonly frame: DataFrame },
+): Record<string, unknown> {
+  if (saved["source"] === undefined) {
+    return saved;
+  }
+  const { source, x, y, ...rest } = saved;
+  if (source !== "data") {
+    return rest;
+  }
+  if (dataset !== undefined && typeof x === "string" && typeof y === "string") {
+    const points = zipColumns(dataset.frame, x, y);
+    if (points.length > 0) {
+      return {
+        ...rest,
+        points,
+        origin: { dataset: dataset.name, x, y, edited: 0 },
+      };
+    }
+  }
+  return { ...rest, points: [] };
 }
 
 /**
@@ -50,37 +123,6 @@ export function sanitizePoints(saved: unknown): Point[] {
       ? [{ x, y }]
       : [];
   });
-}
-
-/**
- * Repair a two-numeric-column choice against a frame: each role must name a
- * numeric column and the two must differ; an invalid or taken column falls
- * to the first free numeric one, so picking a taken column in the UI swaps,
- * as the 3D cards do. Without a usable frame the strings pass through
- * unvalidated — they wait for the dataset the cell will face.
- */
-export function repairedNumericPair(
-  frame: DataFrame | undefined,
-  saved: { readonly x?: unknown; readonly y?: unknown },
-): { x?: string; y?: string } {
-  const columns = frame === undefined ? [] : numericColumns(frame);
-  if (columns.length < 2) {
-    return {
-      ...(typeof saved.x === "string" && { x: saved.x }),
-      ...(typeof saved.y === "string" && { y: saved.y }),
-    };
-  }
-  const taken = new Set<string>();
-  const role = (column: unknown): string => {
-    const valid =
-      typeof column === "string" &&
-      columns.includes(column) &&
-      !taken.has(column);
-    const chosen = valid ? (column as string) : columns.find((name) => !taken.has(name))!;
-    taken.add(chosen);
-    return chosen;
-  };
-  return { x: role(saved.x), y: role(saved.y) };
 }
 
 /**

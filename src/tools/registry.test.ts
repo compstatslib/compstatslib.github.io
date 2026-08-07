@@ -44,16 +44,18 @@ test("pca is a merged 2D model and delegates to its helpers", () => {
   expect(tool.datasetHint).toBe("needs 2 numeric columns");
   expect(tool.canUse(frame)).toBe(true);
   expect(tool.canUse({ a: [1], group: ["x"] })).toBe(false);
-  expect(tool.defaultOptions(undefined)).toEqual({ source: "sketch", points: [] });
-  expect(tool.defaultOptions(frame)).toEqual({
-    source: "data",
-    points: [],
-    x: "a",
-    y: "b",
-  });
+  // Q18: every fresh 2D cell is an empty sketch — the frame changes nothing.
+  expect(tool.defaultOptions(undefined)).toEqual({ points: [] });
+  expect(tool.defaultOptions(frame)).toEqual({ points: [] });
   expect(
-    tool.sanitize(frame, { source: "data", points: [], x: "gone", y: "c" } as never),
-  ).toEqual({ source: "data", points: [], x: "a", y: "c" });
+    tool.sanitize(frame, {
+      points: [{ x: 1, y: 2 }],
+      origin: { dataset: "d", x: "a", y: "b", edited: 1 },
+    } as never),
+  ).toEqual({
+    points: [{ x: 1, y: 2 }],
+    origin: { dataset: "d", x: "a", y: "b", edited: 1 },
+  });
 });
 
 test("logit is a merged 2D model and delegates to its helpers", () => {
@@ -66,20 +68,16 @@ test("logit is a merged 2D model and delegates to its helpers", () => {
   expect(tool.canUse(withBinary)).toBe(true);
   // No column of only 0s and 1s: nothing can be the outcome.
   expect(tool.canUse(frame)).toBe(false);
-  expect(tool.defaultOptions(withBinary)).toEqual({
-    source: "data",
-    points: [],
-    x: "a",
-    y: "am",
-  });
+  expect(tool.defaultOptions(withBinary)).toEqual({ points: [] });
+  // The 0/1 filter holds through the registry adapter.
   expect(
     tool.sanitize(withBinary, {
-      source: "data",
-      points: [],
-      x: "gone",
-      y: "am",
+      points: [
+        { x: 1, y: 0 },
+        { x: 2, y: 0.4 },
+      ],
     } as never),
-  ).toEqual({ source: "data", points: [], x: "a", y: "am" });
+  ).toEqual({ points: [{ x: 1, y: 0 }] });
 });
 
 test("regression is a merged 2D model with a sketch default", () => {
@@ -90,14 +88,13 @@ test("regression is a merged 2D model with a sketch default", () => {
   expect(tool.datasetHint).toBe("needs 2 numeric columns");
   expect(tool.canUse(frame)).toBe(true);
   expect(tool.canUse({ a: [1], group: ["x"] })).toBe(false);
-  expect(tool.defaultOptions(undefined)).toEqual({ source: "sketch", points: [] });
+  expect(tool.defaultOptions(undefined)).toEqual({ points: [] });
   expect(
     tool.sanitize(undefined, {
-      source: "sketch",
       points: [{ x: 1, y: 2 }],
       regression: false,
     } as never),
-  ).toEqual({ source: "sketch", points: [{ x: 1, y: 2 }], regression: false });
+  ).toEqual({ points: [{ x: 1, y: 2 }], regression: false });
 });
 
 test("the simulations need no dataset and work without a frame", () => {

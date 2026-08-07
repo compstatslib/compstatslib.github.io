@@ -4,7 +4,7 @@ import {
   binaryColumns,
   canPlotLogit,
   defaultLogitOptions,
-  logitPoints,
+  logitPredictorColumns,
   logitSandboxRightEdge,
   sanitizeLogitOptions,
 } from "./logit";
@@ -30,7 +30,11 @@ describe("binaryColumns", () => {
   });
 });
 
-describe("canPlotLogit", () => {
+describe("logitPredictorColumns and canPlotLogit", () => {
+  test("offers the numeric columns as predictors, in frame order", () => {
+    expect(logitPredictorColumns(FRAME)).toEqual(["mpg", "am", "vs"]);
+  });
+
   test("needs a binary outcome and a second numeric column", () => {
     expect(canPlotLogit(FRAME)).toBe(true);
     // A lone binary column leaves nothing to predict from.
@@ -41,100 +45,51 @@ describe("canPlotLogit", () => {
 });
 
 describe("defaultLogitOptions", () => {
-  test("starts on the sketch side without a frame", () => {
-    expect(defaultLogitOptions()).toEqual({ source: "sketch", points: [] });
-  });
-
-  test("takes the first binary column as y and the first other numeric as x", () => {
-    expect(defaultLogitOptions(FRAME)).toEqual({
-      source: "data",
-      points: [],
-      x: "mpg",
-      y: "am",
-    });
-  });
-
-  test("steps x past y when the first numeric column is the outcome", () => {
-    expect(defaultLogitOptions({ am: [0, 1], mpg: [21, 22.8] })).toEqual({
-      source: "data",
-      points: [],
-      x: "mpg",
-      y: "am",
-    });
+  test("starts as an empty sketch (Q18: a load fills the points later)", () => {
+    expect(defaultLogitOptions()).toEqual({ points: [] });
   });
 });
 
 describe("sanitizeLogitOptions", () => {
-  test("keeps a valid data-side mapping, the toggles, and the corner", () => {
+  test("keeps clicked points, the display toggles, and the corner", () => {
     expect(
-      sanitizeLogitOptions(FRAME, {
-        source: "data",
-        points: [],
-        x: "mpg",
-        y: "vs",
+      sanitizeLogitOptions({
+        points: [
+          { x: 1, y: 0 },
+          { x: 30.5, y: 1 },
+        ],
         regression: false,
         stats: true,
         legendLoc: "bottomright",
       }),
     ).toEqual({
-      source: "data",
-      points: [],
-      x: "mpg",
-      y: "vs",
+      points: [
+        { x: 1, y: 0 },
+        { x: 30.5, y: 1 },
+      ],
       regression: false,
       stats: true,
       legendLoc: "bottomright",
     });
   });
 
-  test("reads a legacy data save (columns, no source) as the data side", () => {
-    expect(sanitizeLogitOptions(FRAME, { x: "mpg", y: "am" } as never)).toEqual({
-      source: "data",
-      points: [],
-      x: "mpg",
-      y: "am",
+  test("keeps a loaded cell's origin record", () => {
+    expect(
+      sanitizeLogitOptions({
+        points: [{ x: 21, y: 1 }],
+        origin: { dataset: "Cars", x: "mpg", y: "am", edited: 1 },
+      }),
+    ).toEqual({
+      points: [{ x: 21, y: 1 }],
+      origin: { dataset: "Cars", x: "mpg", y: "am", edited: 1 },
     });
   });
 
-  test("reads a legacy sandbox save (points, no source) as the sketch side", () => {
-    expect(
-      sanitizeLogitOptions(undefined, {
-        points: [{ x: 12, y: 0 }],
-        regression: false,
-      } as never),
-    ).toEqual({ source: "sketch", points: [{ x: 12, y: 0 }], regression: false });
-  });
-
-  test("repairs a non-binary outcome to the first binary column", () => {
-    expect(
-      sanitizeLogitOptions(FRAME, { source: "data", points: [], x: "mpg", y: "mpg" }),
-    ).toEqual({ source: "data", points: [], x: "mpg", y: "am" });
-  });
-
-  test("repairs a missing or non-numeric predictor, stepping past y", () => {
-    expect(
-      sanitizeLogitOptions(FRAME, { source: "data", points: [], y: "am" }),
-    ).toEqual({ source: "data", points: [], x: "mpg", y: "am" });
-    expect(
-      sanitizeLogitOptions(
-        { am: [0, 1], vs: [1, 0] },
-        { source: "data", points: [], x: "name" as string, y: "am" },
-      ),
-    ).toEqual({ source: "data", points: [], x: "vs", y: "am" });
-  });
-
-  test("keeps the columns unvalidated while no frame is present", () => {
-    expect(
-      sanitizeLogitOptions(undefined, { source: "data", points: [], x: "a", y: "b" }),
-    ).toEqual({ source: "data", points: [], x: "a", y: "b" });
-  });
-
-  test("drops sketch points whose outcome is not exactly 0 or 1", () => {
+  test("drops points whose outcome is not exactly 0 or 1", () => {
     // The library's logistic core throws on any other outcome — a corrupt
     // save must not wedge the card.
     expect(
-      sanitizeLogitOptions(undefined, {
-        source: "sketch",
+      sanitizeLogitOptions({
         points: [
           { x: 1, y: 0.5 },
           { x: 2, y: 1 },
@@ -143,7 +98,6 @@ describe("sanitizeLogitOptions", () => {
         ],
       }),
     ).toEqual({
-      source: "sketch",
       points: [
         { x: 2, y: 1 },
         { x: 4, y: 0 },
@@ -151,19 +105,40 @@ describe("sanitizeLogitOptions", () => {
     });
   });
 
+  test("drops malformed points, a malformed origin, and stray fields", () => {
+    expect(
+      sanitizeLogitOptions({
+        points: [
+          { x: 1, y: 1, id: 7 } as unknown as { x: number; y: number },
+          { x: Number.NaN, y: 0 },
+          "junk" as unknown as { x: number; y: number },
+        ],
+        origin: { dataset: "Cars" } as never,
+      }),
+    ).toEqual({ points: [{ x: 1, y: 1 }] });
+  });
+
+  test("strips the retired source fields of a pre-Q18 sketch save", () => {
+    expect(
+      sanitizeLogitOptions({
+        source: "sketch",
+        points: [{ x: 12, y: 0 }],
+        x: "mpg",
+        y: "am",
+        regression: false,
+      } as never),
+    ).toEqual({ points: [{ x: 12, y: 0 }], regression: false });
+  });
+
   test("falls back to the empty sketch for garbage", () => {
-    expect(sanitizeLogitOptions(undefined, {} as never)).toEqual({
-      source: "sketch",
+    expect(sanitizeLogitOptions({} as never)).toEqual({ points: [] });
+    expect(sanitizeLogitOptions({ points: "everything" } as never)).toEqual({
       points: [],
     });
-    expect(
-      sanitizeLogitOptions(undefined, { points: "everything" } as never),
-    ).toEqual({ source: "sketch", points: [] });
   });
 
   test("keeps the toggles only as booleans and the corner only as a corner", () => {
-    const repaired = sanitizeLogitOptions(undefined, {
-      source: "sketch",
+    const repaired = sanitizeLogitOptions({
       points: [],
       regression: "no" as never,
       stats: 1 as never,
@@ -172,33 +147,6 @@ describe("sanitizeLogitOptions", () => {
     expect("regression" in repaired).toBe(false);
     expect("stats" in repaired).toBe(false);
     expect("legendLoc" in repaired).toBe(false);
-  });
-
-  test("keeps both sides at once: a source flip loses nothing", () => {
-    expect(
-      sanitizeLogitOptions(FRAME, {
-        source: "sketch",
-        points: [{ x: 5, y: 1 }],
-        x: "mpg",
-        y: "am",
-      }),
-    ).toEqual({
-      source: "sketch",
-      points: [{ x: 5, y: 1 }],
-      x: "mpg",
-      y: "am",
-    });
-  });
-});
-
-describe("logitPoints", () => {
-  test("zips the predictor and outcome columns into points", () => {
-    expect(logitPoints(FRAME, { x: "mpg", y: "am" })).toEqual([
-      { x: 21, y: 1 },
-      { x: 22.8, y: 1 },
-      { x: 18.7, y: 0 },
-      { x: 14.3, y: 0 },
-    ]);
   });
 });
 

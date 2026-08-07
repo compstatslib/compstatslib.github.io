@@ -14,6 +14,7 @@ import {
   type ProjectFile,
 } from "../data/projectFile";
 import type { AnalysisCellChanges } from "../notebook/notebook";
+import { migratedImportOptions } from "./points";
 import { getTool, type ToolId } from "./registry";
 
 /**
@@ -146,11 +147,23 @@ export function createToolScratch(
       }
       if (savedAnalysis) {
         // Repair against the dataset the cell now faces (schema drift), and
-        // rewrite a retired tool id to the tool that absorbed it (Q17d).
+        // rewrite a retired tool id to the tool that absorbed it (Q17d). A
+        // pre-Q18 2D cell first materializes its data side into points
+        // against the slot dataset (Q18e).
+        const raw =
+          tool.group === "models2d"
+            ? migratedImportOptions(
+                savedAnalysis.options as Record<string, unknown>,
+                dataset.value && {
+                  name: dataset.value.name,
+                  frame: dataset.value.frame,
+                },
+              )
+            : savedAnalysis.options;
         analysis.value = {
           ...savedAnalysis,
           tool: toolId,
-          options: tool.sanitize(dataset.value?.frame, savedAnalysis.options),
+          options: tool.sanitize(dataset.value?.frame, raw as never),
         };
       } else {
         freshAnalysis();
@@ -237,9 +250,11 @@ function sameContent(a: StoredDataset, b: StoredDataset): boolean {
 
 /**
  * "Add to notebook" (Q6): copies the scratch cells to the end of the open
- * notebook's document, together with the dataset they need. A dataset the
- * notebook already holds (same name, same content) is reused; a name clash
- * with different content gets a numbered name instead.
+ * notebook's document, together with the dataset they need. Only the 3D
+ * tools need one — a 2D cell is self-contained points plus its origin
+ * record (Q18e). A dataset the notebook already holds (same name, same
+ * content) is reused; a name clash with different content gets a numbered
+ * name instead.
  */
 export async function addScratchToNotebook(
   scratch: ToolScratch,
@@ -250,7 +265,9 @@ export async function addScratchToNotebook(
   let position = Math.max(0, ...existing.map((cell) => cell.position));
 
   let datasetId: string | undefined;
-  const source = scratch.dataset.value;
+  const source = getTool(scratch.toolId).needsDataset
+    ? scratch.dataset.value
+    : undefined;
   if (source) {
     const held = await target.listDatasets();
     const match = held.find(
@@ -278,8 +295,12 @@ export async function addScratchToNotebook(
     });
   }
   position += 1;
+  // The scratch cell's own datasetId must not travel: a 2D cell carries no
+  // binding at all, and a 3D cell points at the copy in the target.
+  const { datasetId: stale, ...cell } = scratch.analysis.value;
+  void stale;
   const analysis: AnalysisCell = {
-    ...scratch.analysis.value,
+    ...cell,
     id: crypto.randomUUID(),
     position,
     ...(datasetId !== undefined && { datasetId }),

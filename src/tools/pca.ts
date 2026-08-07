@@ -2,34 +2,27 @@ import { numericColumns } from "@compstats/core";
 import type { DataFrame, Point } from "@compstats/core";
 import {
   paddedExtent,
-  repairedNumericPair,
+  sanitizeOrigin,
   sanitizePoints,
-  sourceOf,
-  type AnalysisSource,
+  type PointsOrigin,
 } from "./points";
 
 /**
- * The PCA options an analysis cell persists — one tool, two sources
- * (PLAN-003 Q17). The sketch side holds clicked points on the library's
- * fixed −50..50 teaching window, taken as they come — a point outside the
- * window is real state, clipped from view while it counts towards the
- * components. The data side names two numeric columns and draws on a
- * data-driven window (`pcaWindow`). Both sides persist at once: the source
- * only picks the visible one, so a flip loses nothing (Q17a).
+ * The PCA options an analysis cell persists (PLAN-003 Q18): one set of
+ * points, however they got there. A click adds one; a data load replaces
+ * them all and leaves an origin record behind (`PointsOrigin`) — the
+ * provenance a report prints, not a live binding. Column names never
+ * persist here.
  */
 export interface PcaCellOptions {
-  readonly source: AnalysisSource;
-  /** Sketch side: the clicked points. */
   readonly points: readonly Point[];
-  /** Data side: the x column. Unvalidated until the cell faces a frame. */
-  readonly x?: string;
-  /** Data side: the y column. */
-  readonly y?: string;
+  /** Present only after a data load (Q18b). */
+  readonly origin?: PointsOrigin;
   /** Anchor the arrows on the middle of the data. The library defaults true. */
   readonly meancenter?: boolean;
 }
 
-/** Columns either axis can take: the numeric ones, in frame order. */
+/** Columns either axis can take at load time: the numeric ones, in frame order. */
 export function pcaColumns(frame: DataFrame): string[] {
   return numericColumns(frame);
 }
@@ -38,47 +31,28 @@ export function canPlotPca(frame: DataFrame): boolean {
   return numericColumns(frame).length >= 2;
 }
 
-/** An empty sketch without a frame; the first two numeric columns with one. */
-export function defaultPcaOptions(frame?: DataFrame): PcaCellOptions {
-  if (frame === undefined) {
-    return { source: "sketch", points: [] };
-  }
-  const [x, y] = numericColumns(frame);
-  return {
-    source: "data",
-    points: [],
-    ...(x !== undefined && y !== undefined && { x, y }),
-  };
+/** Every fresh cell is an empty sketch; a load fills the points later (Q18). */
+export function defaultPcaOptions(): PcaCellOptions {
+  return { points: [] };
 }
 
 /**
- * Repair saved options: keep the points that are real coordinate pairs, read
- * the source (inferring one for pre-merge saves), repair the column pair
- * against the frame when one is present, and keep the toggle only as a
- * boolean.
+ * Repair saved options: keep the points that are real coordinate pairs, keep
+ * a complete origin record, and keep the toggle only as a boolean. The
+ * retired pre-Q18 fields (`source`, `x`, `y`) are not read, so they drop out
+ * here; a data-side save is materialized before it reaches this
+ * (`migratedImportOptions`).
  */
 export function sanitizePcaOptions(
-  frame: DataFrame | undefined,
   saved: Partial<PcaCellOptions>,
 ): PcaCellOptions {
   return {
-    source: sourceOf(saved),
     points: sanitizePoints(saved.points),
-    ...repairedNumericPair(frame, saved),
+    ...sanitizeOrigin(saved.origin),
     ...(typeof saved.meancenter === "boolean" && {
       meancenter: saved.meancenter,
     }),
   };
-}
-
-/** The two chosen columns zipped into the points `plotPca` takes. */
-export function pcaPoints(
-  frame: DataFrame,
-  options: { readonly x: string; readonly y: string },
-): Point[] {
-  const xs = frame[options.x] as readonly number[];
-  const ys = frame[options.y] as readonly number[];
-  return xs.map((x, row) => ({ x, y: ys[row] as number }));
 }
 
 /** The library's own default window, for data with nothing finite in it. */

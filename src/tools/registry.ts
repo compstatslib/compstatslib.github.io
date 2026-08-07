@@ -131,9 +131,10 @@ const moderation3d: ToolDefinition = {
     ),
 };
 
-// The merged 2D models (Q17): one tool per concept, two sources. Their
-// sanitize and defaults take an optional frame — the sketch side never
-// needs one.
+// The merged 2D models (Q18): one set of points per cell, however loaded.
+// Their defaults and sanitize never read the frame — a fresh cell is an
+// empty sketch, and loads happen in the shell (`load2d`), not here. `canUse`
+// stays: it gates the load lists.
 const pca: ToolDefinition = {
   id: "pca",
   label: "PCA",
@@ -142,8 +143,8 @@ const pca: ToolDefinition = {
   needsDataset: false,
   datasetHint: "needs 2 numeric columns",
   canUse: canPlotPca,
-  defaultOptions: defaultPcaOptions,
-  sanitize: (frame, saved) => sanitizePcaOptions(frame, saved as Partial<PcaCellOptions>),
+  defaultOptions: () => defaultPcaOptions(),
+  sanitize: (_frame, saved) => sanitizePcaOptions(saved as Partial<PcaCellOptions>),
 };
 
 const logit: ToolDefinition = {
@@ -154,9 +155,8 @@ const logit: ToolDefinition = {
   needsDataset: false,
   datasetHint: "needs a 0/1 column and a numeric predictor",
   canUse: canPlotLogit,
-  defaultOptions: defaultLogitOptions,
-  sanitize: (frame, saved) =>
-    sanitizeLogitOptions(frame, saved as Partial<LogitCellOptions>),
+  defaultOptions: () => defaultLogitOptions(),
+  sanitize: (_frame, saved) => sanitizeLogitOptions(saved as Partial<LogitCellOptions>),
 };
 
 const regression: ToolDefinition = {
@@ -167,9 +167,9 @@ const regression: ToolDefinition = {
   needsDataset: false,
   datasetHint: "needs 2 numeric columns",
   canUse: canPlotRegression,
-  defaultOptions: defaultRegressionOptions,
-  sanitize: (frame, saved) =>
-    sanitizeRegressionOptions(frame, saved as Partial<RegressionCellOptions>),
+  defaultOptions: () => defaultRegressionOptions(),
+  sanitize: (_frame, saved) =>
+    sanitizeRegressionOptions(saved as Partial<RegressionCellOptions>),
 };
 
 /** Shared shape of the concept simulations, which never touch a dataset. */

@@ -148,8 +148,8 @@ test("a legacy sandbox scratch opens under the merged tool", async () => {
   const scratch = createToolScratch("pca");
   await scratch.load();
   expect(scratch.analysis.value?.tool).toBe("pca");
+  // Q18: a sandbox save is just points now — no source field survives.
   expect(scratch.analysis.value?.options).toEqual({
-    source: "sketch",
     points: [{ x: 1, y: 2 }],
   });
 
@@ -160,6 +160,55 @@ test("a legacy sandbox scratch opens under the merged tool", async () => {
   await deleteScratch("pca");
   expect(await scratchExists("pca")).toBe(false);
   expect(await Dexie.exists("compstats-t-pcaSandbox")).toBe(false);
+});
+
+test("a pre-Q18 data-side cell materializes against its slot dataset", async () => {
+  // A Q17-era 2D scratch stored column names and a source; under Q18 the
+  // load() migration zips the named columns into points and records the
+  // origin (Q18e).
+  const name = freshName();
+  const store = createWorkspace(name);
+  await store.saveDataset(dataset("pantry", { a: [1, 2], b: [3, 4] }));
+  await store.putCell({
+    id: "a1",
+    position: 2,
+    kind: "analysis",
+    tool: "regression",
+    options: { source: "data", points: [{ x: 9, y: 9 }], x: "a", y: "b" } as never,
+  });
+
+  const scratch = createToolScratch("regression", name);
+  await scratch.load();
+  expect(scratch.analysis.value?.options).toEqual({
+    points: [
+      { x: 1, y: 3 },
+      { x: 2, y: 4 },
+    ],
+    origin: { dataset: "pantry", x: "a", y: "b", edited: 0 },
+  });
+});
+
+test("addScratchToNotebook copies no dataset for a 2D model (Q18e)", async () => {
+  const scratchName = freshName();
+  const scratch = createToolScratch("regression", scratchName);
+  await scratch.load();
+  await scratch.setDataset(dataset("cars", { a: [1, 2], b: [3, 4] }));
+  await scratch.patch({
+    options: {
+      points: [{ x: 1, y: 3 }],
+      origin: { dataset: "cars", x: "a", y: "b", edited: 0 },
+    },
+  });
+
+  const target = createWorkspace(freshName());
+  await addScratchToNotebook(scratch, target);
+
+  // The cell is self-contained: points travel, the dataset stays behind.
+  expect(await target.listDatasets()).toEqual([]);
+  const cells = await target.listCells();
+  expect(cells.map((c) => c.kind)).toEqual(["analysis"]);
+  const analysis = cells[0]!;
+  expect(analysis.kind === "analysis" && analysis.datasetId).toBeUndefined();
 });
 
 test("seed fills the slot in memory without creating the DB", async () => {

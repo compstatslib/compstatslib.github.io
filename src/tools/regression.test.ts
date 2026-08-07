@@ -4,7 +4,6 @@ import {
   canPlotRegression,
   defaultRegressionOptions,
   regressionColumns,
-  regressionPoints,
   regressionWindow,
   sanitizeRegressionOptions,
 } from "./regression";
@@ -28,25 +27,15 @@ describe("regressionColumns and canPlotRegression", () => {
 });
 
 describe("defaultRegressionOptions", () => {
-  test("starts on the sketch side without a frame", () => {
-    expect(defaultRegressionOptions()).toEqual({ source: "sketch", points: [] });
-  });
-
-  test("starts on the data side with a frame, on the first two numeric columns", () => {
-    expect(defaultRegressionOptions(FRAME)).toEqual({
-      source: "data",
-      points: [],
-      x: "mpg",
-      y: "hp",
-    });
+  test("starts as an empty sketch (Q18: a load fills the points later)", () => {
+    expect(defaultRegressionOptions()).toEqual({ points: [] });
   });
 });
 
 describe("sanitizeRegressionOptions", () => {
-  test("keeps clicked points and the display toggles on the sketch side", () => {
+  test("keeps clicked points and the display toggles", () => {
     expect(
-      sanitizeRegressionOptions(undefined, {
-        source: "sketch",
+      sanitizeRegressionOptions({
         points: [
           { x: 1, y: 2 },
           { x: 30.5, y: 40 },
@@ -55,7 +44,6 @@ describe("sanitizeRegressionOptions", () => {
         stats: true,
       }),
     ).toEqual({
-      source: "sketch",
       points: [
         { x: 1, y: 2 },
         { x: 30.5, y: 40 },
@@ -65,77 +53,48 @@ describe("sanitizeRegressionOptions", () => {
     });
   });
 
-  test("reads a legacy sandbox save (points, no source) as the sketch side", () => {
+  test("keeps a loaded cell's origin record", () => {
     expect(
-      sanitizeRegressionOptions(undefined, {
+      sanitizeRegressionOptions({
         points: [{ x: 1, y: 2 }],
-        stats: false,
-      } as never),
-    ).toEqual({ source: "sketch", points: [{ x: 1, y: 2 }], stats: false });
+        origin: { dataset: "Cars", x: "mpg", y: "hp", edited: 1 },
+      }),
+    ).toEqual({
+      points: [{ x: 1, y: 2 }],
+      origin: { dataset: "Cars", x: "mpg", y: "hp", edited: 1 },
+    });
   });
 
-  test("drops malformed points and strips stray fields", () => {
+  test("drops malformed points, a malformed origin, and stray fields", () => {
     expect(
-      sanitizeRegressionOptions(undefined, {
-        source: "sketch",
+      sanitizeRegressionOptions({
         points: [
           { x: 1, y: 2, id: 7 } as unknown as { x: number; y: number },
           { x: Number.NaN, y: 2 },
           "junk" as unknown as { x: number; y: number },
         ],
+        origin: { dataset: "Cars" } as never,
       }),
-    ).toEqual({ source: "sketch", points: [{ x: 1, y: 2 }] });
+    ).toEqual({ points: [{ x: 1, y: 2 }] });
+  });
+
+  test("strips the retired source fields of a pre-Q18 sketch save", () => {
+    expect(
+      sanitizeRegressionOptions({
+        source: "sketch",
+        points: [{ x: 1, y: 2 }],
+        x: "mpg",
+        y: "hp",
+        stats: false,
+      } as never),
+    ).toEqual({ points: [{ x: 1, y: 2 }], stats: false });
   });
 
   test("falls back to the empty sketch for garbage", () => {
-    expect(sanitizeRegressionOptions(undefined, {} as never)).toEqual({
-      source: "sketch",
+    expect(sanitizeRegressionOptions({} as never)).toEqual({ points: [] });
+    expect(sanitizeRegressionOptions({ points: "junk" } as never)).toEqual({
       points: [],
     });
-    expect(
-      sanitizeRegressionOptions(undefined, { points: "junk" } as never),
-    ).toEqual({ source: "sketch", points: [] });
-  });
-
-  test("repairs the data side against a usable frame", () => {
-    expect(
-      sanitizeRegressionOptions(FRAME, { source: "data", points: [], x: "gone", y: "hp" }),
-    ).toEqual({ source: "data", points: [], x: "mpg", y: "hp" });
-    expect(
-      sanitizeRegressionOptions(FRAME, { source: "data", points: [], x: "hp", y: "hp" }),
-    ).toEqual({ source: "data", points: [], x: "hp", y: "mpg" });
-  });
-
-  test("keeps the columns unvalidated while no frame is present", () => {
-    expect(
-      sanitizeRegressionOptions(undefined, { source: "data", points: [], x: "a", y: "b" }),
-    ).toEqual({ source: "data", points: [], x: "a", y: "b" });
-  });
-
-  test("keeps both sides at once: a source flip loses nothing", () => {
-    const both = sanitizeRegressionOptions(FRAME, {
-      source: "sketch",
-      points: [{ x: 5, y: 5 }],
-      x: "hp",
-      y: "mpg",
-    });
-    expect(both).toEqual({
-      source: "sketch",
-      points: [{ x: 5, y: 5 }],
-      x: "hp",
-      y: "mpg",
-    });
-  });
-});
-
-describe("regressionPoints", () => {
-  test("zips the chosen columns into points", () => {
-    expect(regressionPoints(FRAME, { x: "mpg", y: "hp" })).toEqual([
-      { x: 21, y: 110 },
-      { x: 22.8, y: 93 },
-      { x: 18.7, y: 175 },
-      { x: 14.3, y: 245 },
-    ]);
   });
 });
 

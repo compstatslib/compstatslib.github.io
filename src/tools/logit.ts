@@ -1,24 +1,18 @@
 import { isNumericColumn, numericColumns } from "@compstats/core";
 import type { Column, DataFrame, LegendLocation, Point } from "@compstats/core";
-import { sanitizePoints, sourceOf, type AnalysisSource } from "./points";
+import { sanitizeOrigin, sanitizePoints, type PointsOrigin } from "./points";
 
 /**
- * The logit options an analysis cell persists — one tool, two sources
- * (PLAN-003 Q17). The sketch side holds clicked 0/1 outcomes on the gadget's
- * wide 0..50 window. The data side names a numeric predictor and a 0/1
- * outcome column; its window follows the data inside the library
- * (`logitScale`). The display toggles serve both sides (Q17f). Both sides
- * persist at once: the source only picks the visible one, so a flip loses
- * nothing (Q17a).
+ * The logit options an analysis cell persists (PLAN-003 Q18): one set of
+ * points, however they got there, every outcome exactly 0 or 1. A click adds
+ * one; a data load replaces them all and leaves an origin record behind
+ * (`PointsOrigin`) — the provenance a report prints, not a live binding.
+ * Column names never persist here.
  */
 export interface LogitCellOptions {
-  readonly source: AnalysisSource;
-  /** Sketch side: the clicked points, every outcome exactly 0 or 1. */
   readonly points: readonly Point[];
-  /** Data side: the predictor column. Unvalidated until a frame is present. */
-  readonly x?: string;
-  /** Data side: the 0/1 outcome column. */
-  readonly y?: string;
+  /** Present only after a data load (Q18b). */
+  readonly origin?: PointsOrigin;
   /** Fit the model and draw its curve. The library defaults true. */
   readonly regression?: boolean;
   /** List the statistics block. Needs `regression`. The library defaults true. */
@@ -62,67 +56,28 @@ export function canPlotLogit(frame: DataFrame): boolean {
   return binaryColumns(frame).length >= 1 && numericColumns(frame).length >= 2;
 }
 
-/**
- * An empty sketch without a frame; with one, the first binary column as y
- * and the first other numeric column as x.
- */
-export function defaultLogitOptions(frame?: DataFrame): LogitCellOptions {
-  if (frame === undefined) {
-    return { source: "sketch", points: [] };
-  }
-  const [y] = binaryColumns(frame);
-  const x =
-    y === undefined
-      ? undefined
-      : numericColumns(frame).find((name) => name !== y);
-  return {
-    source: "data",
-    points: [],
-    ...(x !== undefined && y !== undefined && { x, y }),
-  };
-}
-
-/** Repair the column pair: y binary, x numeric other than y. */
-function repairedLogitPair(
-  frame: DataFrame | undefined,
-  saved: { readonly x?: unknown; readonly y?: unknown },
-): { x?: string; y?: string } {
-  if (frame === undefined || !canPlotLogit(frame)) {
-    return {
-      ...(typeof saved.x === "string" && { x: saved.x }),
-      ...(typeof saved.y === "string" && { y: saved.y }),
-    };
-  }
-  const binary = binaryColumns(frame);
-  const numeric = numericColumns(frame);
-  const y =
-    typeof saved.y === "string" && binary.includes(saved.y)
-      ? saved.y
-      : binary[0]!;
-  const x =
-    typeof saved.x === "string" && numeric.includes(saved.x) && saved.x !== y
-      ? saved.x
-      : numeric.find((name) => name !== y)!;
-  return { x, y };
+/** Every fresh cell is an empty sketch; a load fills the points later (Q18). */
+export function defaultLogitOptions(): LogitCellOptions {
+  return { points: [] };
 }
 
 /**
- * Repair saved options: keep the points whose outcome is exactly 0 or 1
- * (the logistic core throws on any other y — a corrupt save must not wedge
- * the card), read the source (inferring one for pre-merge saves), repair the
- * column pair against the frame when one is present, keep the toggles only
- * as booleans, and keep the corner only as one of the four corners.
+ * Repair saved options: keep the points that are real coordinate pairs whose
+ * outcome is exactly 0 or 1 (the logistic core throws on any other y — a
+ * corrupt save must not wedge the card), keep a complete origin record, keep
+ * the toggles only as booleans, and keep the corner only as one of the four
+ * corners. The retired pre-Q18 fields (`source`, `x`, `y`) are not read, so
+ * they drop out here; a data-side save is materialized before it reaches this
+ * (`migratedImportOptions`).
  */
 export function sanitizeLogitOptions(
-  frame: DataFrame | undefined,
   saved: Partial<LogitCellOptions>,
 ): LogitCellOptions {
   return {
-    source: sourceOf(saved),
     points: sanitizePoints(saved.points).filter(
       (point) => point.y === 0 || point.y === 1,
     ),
-    ...repairedLogitPair(frame, saved),
+    ...sanitizeOrigin(saved.origin),
     ...(typeof saved.regression === "boolean" && {
       regression: saved.regression,
     }),
@@ -131,16 +86,6 @@ export function sanitizeLogitOptions(
       legendLoc: saved.legendLoc,
     }),
   };
-}
-
-/** The predictor and outcome columns zipped into the points `plotLogit` takes. */
-export function logitPoints(
-  frame: DataFrame,
-  options: { readonly x: string; readonly y: string },
-): Point[] {
-  const xs = frame[options.x] as readonly number[];
-  const ys = frame[options.y] as readonly number[];
-  return xs.map((x, row) => ({ x, y: ys[row] as number }));
 }
 
 /** R: `interactive_logit(max_x = 50)` — the wide window the sketch opens on. */

@@ -1,29 +1,25 @@
 <script setup lang="ts">
-// The merged logistic-regression card (PLAN-003 Q17): one tool, two sources.
-// The sketch side keeps the gadget's wide 0..50 window: only a click inside
-// the plot area lands, its x is clamped into the window, and its y is
-// rounded to the 0 or 1 the logistic core requires (the interactiveLogit
-// rules as written). The data side fits a chosen predictor and 0/1 outcome;
-// the library's window already follows the data. The display toggles serve
-// both sides (Q17f). Both sides persist in the options; the Source control
-// only flips which one draws (Q17a).
+// The logistic-regression card as a pure point editor (PLAN-003 Q18): one
+// set of points, however they got there. A click adds one; a data load
+// arrives from outside as a new `saved` prop (the workbench panel or the
+// notebook cell own the load UI). Without an origin the card keeps the
+// gadget's wide 0..50 sketch window; with one, the library's window follows
+// the points and the click math uses the same window, so clicks land
+// correctly after a load. The 0/1 rails hold in both windows: a click above
+// the half line lands as a 1, below it as a 0. Clearing the points also
+// clears the origin — the card returns to a pure sketch.
 import { computed, onMounted, ref, watch } from "vue";
 import { eventPixel, logitScale, pixelInArea, plotLogit } from "@compstats/core";
-import type { DataFrame, LegendLocation } from "@compstats/core";
-import { createDualCard } from "../tools/dualCard";
-import { missingRowsNote } from "../tools/moderation3d";
+import type { LegendLocation } from "@compstats/core";
+import { createSimCard } from "../tools/simCard";
+import { originLabel } from "../tools/points";
 import {
-  binaryColumns,
-  canPlotLogit,
-  logitPoints,
-  logitPredictorColumns,
   logitSandboxRightEdge,
   sanitizeLogitOptions,
   type LogitCellOptions,
 } from "../tools/logit";
 
 const props = defineProps<{
-  frame?: DataFrame;
   saved: Partial<LogitCellOptions>;
   height?: number;
   /** Workbench focus view (PLAN-003 Q5): controls beside the plot. */
@@ -31,23 +27,24 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ change: [options: LogitCellOptions] }>();
 
-const card = createDualCard(sanitizeLogitOptions, canPlotLogit, props.frame, props.saved, (options) =>
+const card = createSimCard(sanitizeLogitOptions, props.saved, (options) =>
   emit("change", options),
 );
-const sketch = computed(() => card.options.value.source === "sketch");
-const predictors = computed(() =>
-  props.frame ? logitPredictorColumns(props.frame) : [],
+// External loads (Q18) patch the cell options outside the card; adopt them
+// without echoing a change back.
+watch(
+  () => props.saved,
+  (saved) => {
+    const next = sanitizeLogitOptions(saved);
+    if (JSON.stringify(next) !== JSON.stringify(card.options.value)) {
+      card.options.value = next;
+    }
+  },
 );
-const outcomes = computed(() => (props.frame ? binaryColumns(props.frame) : []));
-const hasColumns = computed(
-  () => card.options.value.x !== undefined && card.options.value.y !== undefined,
-);
-const drawable = computed(
-  () => sketch.value || (card.canPlotData.value && hasColumns.value),
-);
+
+const origin = computed(() => card.options.value.origin);
 const surface = ref<HTMLCanvasElement | null>(null);
 const error = ref<string | null>(null);
-const missing = ref<string | null>(null);
 const separated = ref(false);
 
 const LEGEND_CHOICES: readonly LegendLocation[] = [
@@ -57,34 +54,27 @@ const LEGEND_CHOICES: readonly LegendLocation[] = [
   "bottomright",
 ];
 
+// With an origin the library's own window follows the points (Q18d); without
+// one the sketch keeps the gadget's wide 0..50 teaching window.
+function windowOf(options: LogitCellOptions) {
+  return options.origin
+    ? {}
+    : { minX: 0, maxX: logitSandboxRightEdge(options.points) };
+}
+
 function draw() {
   const canvas = surface.value;
-  if (canvas === null || !drawable.value) return;
+  if (canvas === null) return;
   canvas.width = canvas.clientWidth || 640;
   canvas.height = props.height ?? 420;
   const options = card.options.value;
-  const show = {
-    regression: options.regression ?? true,
-    stats: options.stats ?? true,
-    legendLoc: options.legendLoc,
-  };
   try {
-    let fit;
-    if (sketch.value) {
-      fit = plotLogit(canvas, options.points, {
-        ...show,
-        minX: 0,
-        maxX: logitSandboxRightEdge(options.points),
-      });
-      missing.value = null;
-    } else {
-      fit = plotLogit(
-        canvas,
-        logitPoints(props.frame!, { x: options.x!, y: options.y! }),
-        show,
-      );
-      missing.value = fit === null ? null : missingRowsNote(fit.fitted);
-    }
+    const fit = plotLogit(canvas, options.points, {
+      regression: options.regression ?? true,
+      stats: options.stats ?? true,
+      legendLoc: options.legendLoc,
+      ...windowOf(options),
+    });
     separated.value = fit?.saturated ?? false;
     error.value = null;
   } catch (cause) {
@@ -93,26 +83,28 @@ function draw() {
 }
 
 function addPoint(event: MouseEvent) {
-  if (!sketch.value) return;
   const canvas = surface.value;
   const ctx = canvas?.getContext("2d");
   if (canvas === null || !ctx) return;
-  const points = card.options.value.points;
-  const rightEdge = logitSandboxRightEdge(points);
+  const options = card.options.value;
   const pixel = eventPixel(canvas, { ctx, width: canvas.width, height: canvas.height }, event);
-  const scale = logitScale(canvas.width, canvas.height, points, {
-    minX: 0,
-    maxX: rightEdge,
-  });
+  const scale = logitScale(canvas.width, canvas.height, options.points, windowOf(options));
   if (!pixelInArea(scale.area, pixel)) return;
+  // The sketch window clamps a click to its edges, as R does; a loaded
+  // window has no fixed edges to clamp to.
+  const edge = options.origin ? undefined : logitSandboxRightEdge(options.points);
+  const x = scale.toWorldX(pixel.x);
   void card.set({
     points: [
-      ...points,
+      ...options.points,
       {
-        x: clamp(scale.toWorldX(pixel.x), 0, rightEdge),
+        x: edge === undefined ? x : clamp(x, 0, edge),
         y: Math.round(clamp(scale.toWorldY(pixel.y), 0, 1)),
       },
     ],
+    ...(options.origin && {
+      origin: { ...options.origin, edited: options.origin.edited + 1 },
+    }),
   });
 }
 
@@ -123,13 +115,6 @@ function clamp(value: number, low: number, high: number): number {
 onMounted(draw);
 watch(card.options, draw);
 watch(() => props.height, draw);
-watch(
-  () => props.frame,
-  async (frame) => {
-    await card.setFrame(frame);
-    draw();
-  },
-);
 
 const selection = (event: Event): string => (event.target as HTMLSelectElement).value;
 const checked = (event: Event): boolean => (event.target as HTMLInputElement).checked;
@@ -138,28 +123,6 @@ const checked = (event: Event): boolean => (event.target as HTMLInputElement).ch
 <template>
   <section class="logit-card" :class="layout ?? 'stacked'">
     <div class="controls">
-      <div class="seg">
-        <button type="button" :class="{ on: sketch }" @click="card.set({ source: 'sketch' })">
-          Sketch
-        </button>
-        <button type="button" :class="{ on: !sketch }" @click="card.set({ source: 'data' })">
-          Dataset
-        </button>
-      </div>
-      <template v-if="!sketch && card.canPlotData.value">
-        <label>
-          outcome (0/1)
-          <select :value="card.options.value.y" @change="card.set({ y: selection($event) })">
-            <option v-for="name in outcomes" :key="name">{{ name }}</option>
-          </select>
-        </label>
-        <label>
-          predictor
-          <select :value="card.options.value.x" @change="card.set({ x: selection($event) })">
-            <option v-for="name in predictors" :key="name">{{ name }}</option>
-          </select>
-        </label>
-      </template>
       <label>
         <input
           :checked="card.options.value.regression ?? true"
@@ -185,44 +148,30 @@ const checked = (event: Event): boolean => (event.target as HTMLInputElement).ch
           <option v-for="loc in LEGEND_CHOICES" :key="loc">{{ loc }}</option>
         </select>
       </label>
-      <template v-if="sketch">
-        <button
-          type="button"
-          :disabled="card.options.value.points.length === 0"
-          @click="card.set({ points: [] })"
-        >
-          clear points
-        </button>
-        <span class="readout">{{ card.options.value.points.length }} points</span>
-      </template>
+      <button
+        type="button"
+        :disabled="card.options.value.points.length === 0"
+        @click="card.set({ points: [], origin: undefined })"
+      >
+        clear points
+      </button>
+      <span class="readout">{{ card.options.value.points.length }} points</span>
     </div>
-    <p v-if="!sketch && frame && !card.canPlotData.value" class="error">
-      This dataset needs a column of only 0s and 1s to predict, plus a numeric
-      predictor.
-    </p>
-    <p v-else-if="!sketch && !frame" class="pick">
-      This side fits your own columns. Pick a dataset to continue.
-    </p>
-    <template v-else>
-      <canvas
-        ref="surface"
-        class="surface"
-        :class="{ clickable: sketch }"
-        @click="addPoint"
-      ></canvas>
+    <canvas ref="surface" class="surface clickable" @click="addPoint"></canvas>
+    <div class="foot">
       <p v-if="error" class="error">{{ error }}</p>
       <template v-else>
-        <p v-if="sketch" class="note">
+        <p v-if="origin" class="note">{{ originLabel(origin) }}</p>
+        <p class="note">
           Click inside the axes: a click above the half line lands as a 1
           outcome, below it as a 0, and the curve refits on every click.
         </p>
-        <p v-if="missing" class="note">{{ missing }}</p>
         <p v-if="separated" class="note">
           The outcomes are perfectly separated, so the curve is as steep as the
           fit allows and the coefficients are not settled estimates.
         </p>
       </template>
-    </template>
+    </div>
   </section>
 </template>
 
@@ -253,29 +202,6 @@ const checked = (event: Event): boolean => (event.target as HTMLInputElement).ch
   color: #9aa3ab;
   cursor: default;
 }
-.seg {
-  display: flex;
-  gap: 2px;
-  background: var(--fill-lite);
-  border: 1px solid var(--line);
-  border-radius: 7px;
-  padding: 2px;
-}
-.controls .seg button {
-  flex: 1;
-  min-width: 72px;
-  border: 1px solid transparent;
-  border-radius: 5px;
-  background: none;
-  color: var(--ink2);
-  font-size: 12.5px;
-}
-.controls .seg button.on {
-  color: var(--accent);
-  background: var(--surface);
-  border-color: var(--line);
-  font-weight: 600;
-}
 .readout {
   font-family: var(--font-mono);
   font-size: 12px;
@@ -294,15 +220,10 @@ const checked = (event: Event): boolean => (event.target as HTMLInputElement).ch
 .note {
   font-size: 13px;
   color: #5d6670;
+  margin: 0 0 4px;
 }
-.pick {
-  font-size: 14px;
-  color: var(--ink2);
-  background: var(--surface);
-  border: 1px dashed var(--line);
-  border-radius: 8px;
-  padding: 24px 16px;
-  text-align: center;
+.foot {
+  margin-top: 8px;
 }
 .error {
   font-size: 14px;
@@ -330,13 +251,10 @@ const checked = (event: Event): boolean => (event.target as HTMLInputElement).ch
   align-items: stretch;
   margin-bottom: 0;
 }
-.beside .surface,
-.beside .pick {
+.beside .surface {
   grid-area: plot;
 }
-.beside .note,
-.beside .error {
+.beside .foot {
   grid-area: foot;
-  margin-top: 8px;
 }
 </style>
