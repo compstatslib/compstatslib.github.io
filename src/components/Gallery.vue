@@ -55,7 +55,7 @@ async function startFresh(tool: ToolId, event: Event): Promise<void> {
     <div class="scroll" @click="menuFor = null">
       <div class="wrap">
         <p class="intro">
-          Eleven small tools for statistics. Pick one — your data can come later.
+          Nine small tools for statistics. Pick one — your data can come later.
         </p>
 
         <section v-for="group in galleryGroups" :key="group.id">
@@ -184,6 +184,14 @@ async function startFresh(tool: ToolId, event: Event): Promise<void> {
   stroke-width: 1.2;
   stroke-dasharray: 4 4;
   fill: none;
+}
+.teaser :deep(.tzf) {
+  fill: var(--accent);
+  opacity: 0.16;
+}
+.teaser :deep(.tzda) {
+  fill: var(--accent);
+  opacity: 0.55;
 }
 .row {
   display: flex;

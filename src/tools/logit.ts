@@ -1,14 +1,29 @@
 import { isNumericColumn, numericColumns } from "@compstats/core";
 import type { Column, DataFrame, LegendLocation, Point } from "@compstats/core";
+import { sanitizePoints, sourceOf, type AnalysisSource } from "./points";
 
 /**
- * The logit options an analysis cell persists: the predictor, the 0/1
- * outcome, and where the statistics block sits. The window follows the data
- * inside the library (`logitScale`), so nothing about it is stored.
+ * The logit options an analysis cell persists — one tool, two sources
+ * (PLAN-003 Q17). The sketch side holds clicked 0/1 outcomes on the gadget's
+ * wide 0..50 window. The data side names a numeric predictor and a 0/1
+ * outcome column; its window follows the data inside the library
+ * (`logitScale`). The display toggles serve both sides (Q17f). Both sides
+ * persist at once: the source only picks the visible one, so a flip loses
+ * nothing (Q17a).
  */
 export interface LogitCellOptions {
-  readonly x: string;
-  readonly y: string;
+  readonly source: AnalysisSource;
+  /** Sketch side: the clicked points, every outcome exactly 0 or 1. */
+  readonly points: readonly Point[];
+  /** Data side: the predictor column. Unvalidated until a frame is present. */
+  readonly x?: string;
+  /** Data side: the 0/1 outcome column. */
+  readonly y?: string;
+  /** Fit the model and draw its curve. The library defaults true. */
+  readonly regression?: boolean;
+  /** List the statistics block. Needs `regression`. The library defaults true. */
+  readonly stats?: boolean;
+  /** Corner for the statistics. The library defaults "topleft". */
   readonly legendLoc?: LegendLocation;
 }
 
@@ -47,48 +62,96 @@ export function canPlotLogit(frame: DataFrame): boolean {
   return binaryColumns(frame).length >= 1 && numericColumns(frame).length >= 2;
 }
 
-/** The first binary column as y, the first other numeric column as x. */
-export function defaultLogitOptions(frame: DataFrame): LogitCellOptions {
+/**
+ * An empty sketch without a frame; with one, the first binary column as y
+ * and the first other numeric column as x.
+ */
+export function defaultLogitOptions(frame?: DataFrame): LogitCellOptions {
+  if (frame === undefined) {
+    return { source: "sketch", points: [] };
+  }
   const [y] = binaryColumns(frame);
-  const x = numericColumns(frame).find((name) => name !== y)!;
+  const x =
+    y === undefined
+      ? undefined
+      : numericColumns(frame).find((name) => name !== y);
+  return {
+    source: "data",
+    points: [],
+    ...(x !== undefined && y !== undefined && { x, y }),
+  };
+}
+
+/** Repair the column pair: y binary, x numeric other than y. */
+function repairedLogitPair(
+  frame: DataFrame | undefined,
+  saved: { readonly x?: unknown; readonly y?: unknown },
+): { x?: string; y?: string } {
+  if (frame === undefined || !canPlotLogit(frame)) {
+    return {
+      ...(typeof saved.x === "string" && { x: saved.x }),
+      ...(typeof saved.y === "string" && { y: saved.y }),
+    };
+  }
+  const binary = binaryColumns(frame);
+  const numeric = numericColumns(frame);
+  const y =
+    typeof saved.y === "string" && binary.includes(saved.y)
+      ? saved.y
+      : binary[0]!;
+  const x =
+    typeof saved.x === "string" && numeric.includes(saved.x) && saved.x !== y
+      ? saved.x
+      : numeric.find((name) => name !== y)!;
   return { x, y };
 }
 
 /**
- * Repair saved options against the dataset they now face: y must be a
- * binary column, x a numeric column other than y, and the legend location
- * one the plot accepts (an unknown one is dropped, leaving the library's
- * default).
+ * Repair saved options: keep the points whose outcome is exactly 0 or 1
+ * (the logistic core throws on any other y — a corrupt save must not wedge
+ * the card), read the source (inferring one for pre-merge saves), repair the
+ * column pair against the frame when one is present, keep the toggles only
+ * as booleans, and keep the corner only as one of the four corners.
  */
 export function sanitizeLogitOptions(
-  frame: DataFrame,
+  frame: DataFrame | undefined,
   saved: Partial<LogitCellOptions>,
 ): LogitCellOptions {
-  const binary = binaryColumns(frame);
-  const numeric = numericColumns(frame);
-  const y =
-    saved.y !== undefined && binary.includes(saved.y) ? saved.y : binary[0]!;
-  const x =
-    saved.x !== undefined && numeric.includes(saved.x) && saved.x !== y
-      ? saved.x
-      : numeric.find((name) => name !== y)!;
-
   return {
-    x,
-    y,
-    ...(saved.legendLoc !== undefined &&
-      LEGEND_LOCATIONS.includes(saved.legendLoc) && {
-        legendLoc: saved.legendLoc,
-      }),
+    source: sourceOf(saved),
+    points: sanitizePoints(saved.points).filter(
+      (point) => point.y === 0 || point.y === 1,
+    ),
+    ...repairedLogitPair(frame, saved),
+    ...(typeof saved.regression === "boolean" && {
+      regression: saved.regression,
+    }),
+    ...(typeof saved.stats === "boolean" && { stats: saved.stats }),
+    ...(LEGEND_LOCATIONS.includes(saved.legendLoc as LegendLocation) && {
+      legendLoc: saved.legendLoc,
+    }),
   };
 }
 
 /** The predictor and outcome columns zipped into the points `plotLogit` takes. */
 export function logitPoints(
   frame: DataFrame,
-  options: Pick<LogitCellOptions, "x" | "y">,
+  options: { readonly x: string; readonly y: string },
 ): Point[] {
   const xs = frame[options.x] as readonly number[];
   const ys = frame[options.y] as readonly number[];
   return xs.map((x, row) => ({ x, y: ys[row] as number }));
+}
+
+/** R: `interactive_logit(max_x = 50)` — the wide window the sketch opens on. */
+const DEFAULT_MAX_X = 50;
+
+/**
+ * The right edge of the sketch window: the gadget's wide default, widened
+ * to cover any held point past it — R widens once from the points it was
+ * handed and clamps every later click to that edge, so recomputing from the
+ * current points gives the same value throughout a session.
+ */
+export function logitSandboxRightEdge(points: readonly Point[]): number {
+  return points.reduce((edge, point) => Math.max(edge, point.x), DEFAULT_MAX_X);
 }

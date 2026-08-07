@@ -1,24 +1,31 @@
 <script setup lang="ts">
-// The regression sandbox (PLAN-001 Phase 7): the library's fixed −5..50
-// teaching window, with clicks on the plot adding points (Q11: on-plot
-// interactions stay on the plot; everything else is an app-owned widget).
-// The clicks are wired here through the library's own exported pieces —
-// regressionScale, eventPixel, pixelInArea — so the world window stays
-// defined in one place upstream. The clicked points persist in the cell.
-import { onMounted, ref, watch } from "vue";
+// The merged regression card (PLAN-003 Q17): one tool, two sources. The
+// sketch side keeps the library's fixed −5..50 teaching window with clicks
+// on the plot adding points (Q11: on-plot interactions stay on the plot),
+// wired through the library's own regressionScale, eventPixel, pixelInArea.
+// The data side fits two chosen columns on a data-driven window
+// (regressionWindow). Both sides persist in the options; the Source control
+// only flips which one draws (Q17a).
+import { computed, onMounted, ref, watch } from "vue";
 import {
   eventPixel,
   pixelInArea,
   plotRegression,
   regressionScale,
 } from "@compstats/core";
-import { createSimCard } from "../tools/simCard";
+import type { DataFrame } from "@compstats/core";
+import { createDualCard } from "../tools/dualCard";
 import {
+  canPlotRegression,
+  regressionColumns,
+  regressionPoints,
+  regressionWindow,
   sanitizeRegressionOptions,
   type RegressionCellOptions,
 } from "../tools/regression";
 
 const props = defineProps<{
+  frame?: DataFrame;
   saved: Partial<RegressionCellOptions>;
   height?: number;
   /** Workbench focus view (PLAN-003 Q5): controls beside the plot. */
@@ -26,22 +33,44 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ change: [options: RegressionCellOptions] }>();
 
-const card = createSimCard(sanitizeRegressionOptions, props.saved, (options) =>
-  emit("change", options),
+const card = createDualCard(
+  sanitizeRegressionOptions,
+  canPlotRegression,
+  props.frame,
+  props.saved,
+  (options) => emit("change", options),
+);
+const sketch = computed(() => card.options.value.source === "sketch");
+const columns = computed(() => (props.frame ? regressionColumns(props.frame) : []));
+const hasColumns = computed(
+  () => card.options.value.x !== undefined && card.options.value.y !== undefined,
+);
+const drawable = computed(
+  () => sketch.value || (card.canPlotData.value && hasColumns.value),
 );
 const surface = ref<HTMLCanvasElement | null>(null);
 const error = ref<string | null>(null);
 
 function draw() {
   const canvas = surface.value;
-  if (canvas === null) return;
+  if (canvas === null || !drawable.value) return;
   canvas.width = canvas.clientWidth || 640;
   canvas.height = props.height ?? 420;
+  const options = card.options.value;
+  const show = {
+    regression: options.regression ?? true,
+    stats: options.stats ?? true,
+  };
   try {
-    plotRegression(canvas, card.options.value.points, {
-      regression: card.options.value.regression ?? true,
-      stats: card.options.value.stats ?? true,
-    });
+    if (sketch.value) {
+      plotRegression(canvas, options.points, show);
+    } else {
+      const points = regressionPoints(props.frame!, {
+        x: options.x!,
+        y: options.y!,
+      });
+      plotRegression(canvas, points, { ...show, ...regressionWindow(points) });
+    }
     error.value = null;
   } catch (cause) {
     error.value = cause instanceof Error ? cause.message : String(cause);
@@ -49,6 +78,7 @@ function draw() {
 }
 
 function addPoint(event: MouseEvent) {
+  if (!sketch.value) return;
   const canvas = surface.value;
   const ctx = canvas?.getContext("2d");
   if (canvas === null || !ctx) return;
@@ -66,13 +96,43 @@ function addPoint(event: MouseEvent) {
 onMounted(draw);
 watch(card.options, draw);
 watch(() => props.height, draw);
+watch(
+  () => props.frame,
+  async (frame) => {
+    await card.setFrame(frame);
+    draw();
+  },
+);
 
+const selection = (event: Event): string => (event.target as HTMLSelectElement).value;
 const checked = (event: Event): boolean => (event.target as HTMLInputElement).checked;
 </script>
 
 <template>
   <section class="regression-card" :class="layout ?? 'stacked'">
     <div class="controls">
+      <div class="seg">
+        <button type="button" :class="{ on: sketch }" @click="card.set({ source: 'sketch' })">
+          Sketch
+        </button>
+        <button type="button" :class="{ on: !sketch }" @click="card.set({ source: 'data' })">
+          Dataset
+        </button>
+      </div>
+      <template v-if="!sketch && card.canPlotData.value">
+        <label>
+          x
+          <select :value="card.options.value.x" @change="card.set({ x: selection($event) })">
+            <option v-for="name in columns" :key="name">{{ name }}</option>
+          </select>
+        </label>
+        <label>
+          y
+          <select :value="card.options.value.y" @change="card.set({ y: selection($event) })">
+            <option v-for="name in columns" :key="name">{{ name }}</option>
+          </select>
+        </label>
+      </template>
       <label>
         <input
           :checked="card.options.value.regression ?? true"
@@ -89,18 +149,35 @@ const checked = (event: Event): boolean => (event.target as HTMLInputElement).ch
         />
         statistics
       </label>
-      <button
-        type="button"
-        :disabled="card.options.value.points.length === 0"
-        @click="card.set({ points: [] })"
-      >
-        clear points
-      </button>
-      <span class="readout">{{ card.options.value.points.length }} points</span>
+      <template v-if="sketch">
+        <button
+          type="button"
+          :disabled="card.options.value.points.length === 0"
+          @click="card.set({ points: [] })"
+        >
+          clear points
+        </button>
+        <span class="readout">{{ card.options.value.points.length }} points</span>
+      </template>
     </div>
-    <canvas ref="surface" class="surface clickable" @click="addPoint"></canvas>
-    <p v-if="error" class="error">{{ error }}</p>
-    <p v-else class="note">Click inside the axes to add points; the line refits on every click.</p>
+    <p v-if="!sketch && frame && !card.canPlotData.value" class="error">
+      This dataset needs at least two numeric columns for a regression.
+    </p>
+    <p v-else-if="!sketch && !frame" class="pick">
+      This side fits your own columns. Pick a dataset to continue.
+    </p>
+    <template v-else>
+      <canvas
+        ref="surface"
+        class="surface"
+        :class="{ clickable: sketch }"
+        @click="addPoint"
+      ></canvas>
+      <p v-if="error" class="error">{{ error }}</p>
+      <p v-else-if="sketch" class="note">
+        Click inside the axes to add points; the line refits on every click.
+      </p>
+    </template>
   </section>
 </template>
 
@@ -131,6 +208,29 @@ const checked = (event: Event): boolean => (event.target as HTMLInputElement).ch
   color: #9aa3ab;
   cursor: default;
 }
+.seg {
+  display: flex;
+  gap: 2px;
+  background: var(--fill-lite);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 2px;
+}
+.controls .seg button {
+  flex: 1;
+  min-width: 72px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: none;
+  color: var(--ink2);
+  font-size: 12.5px;
+}
+.controls .seg button.on {
+  color: var(--accent);
+  background: var(--surface);
+  border-color: var(--line);
+  font-weight: 600;
+}
 .readout {
   font-family: var(--font-mono);
   font-size: 12px;
@@ -149,6 +249,15 @@ const checked = (event: Event): boolean => (event.target as HTMLInputElement).ch
 .note {
   font-size: 13px;
   color: #5d6670;
+}
+.pick {
+  font-size: 14px;
+  color: var(--ink2);
+  background: var(--surface);
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+  padding: 24px 16px;
+  text-align: center;
 }
 .error {
   font-size: 14px;
@@ -176,7 +285,8 @@ const checked = (event: Event): boolean => (event.target as HTMLInputElement).ch
   align-items: stretch;
   margin-bottom: 0;
 }
-.beside .surface {
+.beside .surface,
+.beside .pick {
   grid-area: plot;
 }
 .beside .note,

@@ -40,8 +40,16 @@ test("formatRoute and parseRoute round-trip", () => {
   for (const route of [
     { view: "gallery" } as const,
     { view: "notebook" } as const,
-    { view: "tool", tool: "pcaSandbox" } as const,
+    { view: "tool", tool: "regression" } as const,
   ]) {
     expect(parseRoute(formatRoute(route))).toEqual(route);
   }
+});
+
+test("a retired tool id deep-links to the tool that absorbed it", () => {
+  expect(parseRoute("#/tools/pcaSandbox")).toEqual({ view: "tool", tool: "pca" });
+  expect(parseRoute("#/tools/logitSandbox")).toEqual({
+    view: "tool",
+    tool: "logit",
+  });
 });

@@ -7,6 +7,7 @@ import type { TTestCellOptions } from "./tTest";
 import {
   addScratchToNotebook,
   createToolScratch,
+  deleteScratch,
   scratchDbName,
   scratchExists,
 } from "./scratch";
@@ -128,6 +129,63 @@ test("buildFile skips an empty note", async () => {
   await scratch.load();
   const file = scratch.buildFile(123);
   expect(file.cells.map((c) => c.kind)).toEqual(["analysis"]);
+});
+
+test("a legacy sandbox scratch opens under the merged tool", async () => {
+  // Work saved before the Q17 merge lives in the retired tool's DB. The
+  // merged tool finds it, rewrites the cell's tool id, and reads the old
+  // options as its sketch side.
+  const legacy = createWorkspace("compstats-t-pcaSandbox");
+  await legacy.putCell({
+    id: "a1",
+    position: 2,
+    kind: "analysis",
+    tool: "pcaSandbox" as never,
+    options: { points: [{ x: 1, y: 2 }] } as never,
+  });
+
+  expect(await scratchExists("pca")).toBe(true);
+  const scratch = createToolScratch("pca");
+  await scratch.load();
+  expect(scratch.analysis.value?.tool).toBe("pca");
+  expect(scratch.analysis.value?.options).toEqual({
+    source: "sketch",
+    points: [{ x: 1, y: 2 }],
+  });
+
+  // A later change keeps writing to the DB the work was found in.
+  await scratch.setNote("kept");
+  expect(await scratchExists("pca")).toBe(true);
+
+  await deleteScratch("pca");
+  expect(await scratchExists("pca")).toBe(false);
+  expect(await Dexie.exists("compstats-t-pcaSandbox")).toBe(false);
+});
+
+test("seed fills the slot in memory without creating the DB", async () => {
+  const name = freshName();
+  const scratch = createToolScratch("scatter3d", name);
+  await scratch.load();
+  scratch.seed(dataset("demo", frame3));
+
+  expect(scratch.dataset.value?.name).toBe("demo");
+  expect(scratch.analysis.value?.options).toEqual({ x: "a", y: "b", z: "c" });
+  // A visited tool is not work (Q12): no DB until a real change.
+  expect(await Dexie.exists(name)).toBe(false);
+});
+
+test("the first change after a seed persists the cells and the dataset together", async () => {
+  const name = freshName();
+  const scratch = createToolScratch("scatter3d", name);
+  await scratch.load();
+  scratch.seed(dataset("demo", frame3));
+  await scratch.patch({ height: 300 });
+
+  expect(await Dexie.exists(name)).toBe(true);
+  const resumed = createToolScratch("scatter3d", name);
+  await resumed.load();
+  expect(resumed.dataset.value?.name).toBe("demo");
+  expect(resumed.analysis.value?.height).toBe(300);
 });
 
 test("addScratchToNotebook appends the cells and copies the dataset", async () => {

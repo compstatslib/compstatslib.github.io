@@ -26,14 +26,27 @@ export function scratchDbName(tool: ToolId): string {
   return `compstats-t-${tool}`;
 }
 
+/**
+ * The DB a retired tool wrote before the Q17 merge. The merged tool keeps
+ * reading it, so old sketch work survives the rename.
+ */
+const LEGACY_DB: Partial<Record<ToolId, string>> = {
+  pca: "compstats-t-pcaSandbox",
+  logit: "compstats-t-logitSandbox",
+};
+
 /** True when the tool has saved work: only a change creates the DB (Q12). */
-export function scratchExists(tool: ToolId): Promise<boolean> {
-  return Dexie.exists(scratchDbName(tool));
+export async function scratchExists(tool: ToolId): Promise<boolean> {
+  if (await Dexie.exists(scratchDbName(tool))) return true;
+  const legacy = LEGACY_DB[tool];
+  return legacy !== undefined && Dexie.exists(legacy);
 }
 
 /** "Start fresh" (Q12): discards the tool's scratch work for good. */
-export function deleteScratch(tool: ToolId): Promise<void> {
-  return Dexie.delete(scratchDbName(tool));
+export async function deleteScratch(tool: ToolId): Promise<void> {
+  await Dexie.delete(scratchDbName(tool));
+  const legacy = LEGACY_DB[tool];
+  if (legacy !== undefined) await Dexie.delete(legacy);
 }
 
 export interface ToolScratch {
@@ -48,6 +61,12 @@ export interface ToolScratch {
   patch(changes: AnalysisCellChanges): Promise<void>;
   /** Fills or replaces the single data slot and repairs the options (Q15). */
   setDataset(dataset: StoredDataset): Promise<void>;
+  /**
+   * Fills the slot in memory only (Q17b): a tool that needs data opens on
+   * its default demo, but a visited tool is not work (Q12), so nothing is
+   * written until the first real change.
+   */
+  seed(dataset: StoredDataset): void;
   /** Deletes the scratch DB and returns the tool to its fresh state. */
   reset(): Promise<void>;
   /** A standard notebook file of this work (Q11/Q13); empty note skipped. */
@@ -84,14 +103,22 @@ export function createToolScratch(
         };
   }
 
-  // Opened lazily: visiting a tool must not create its DB (Q12).
+  // Opened lazily: visiting a tool must not create its DB (Q12). Work from
+  // before the Q17 merge keeps living in its legacy-named DB.
+  let activeDb = dbName;
   let store: Workspace | undefined;
+  // A seeded dataset (Q17b) waits in memory until the first real change.
+  let pendingDataset = false;
   async function persist(): Promise<void> {
-    store ??= createWorkspace(dbName);
+    store ??= createWorkspace(activeDb);
     await store.setTitle(tool.label);
     const cells: NotebookCell[] = [noteCell];
     if (analysis.value) cells.push(analysis.value);
     await store.putCells(cells);
+    if (pendingDataset && dataset.value) {
+      await store.saveDataset(dataset.value);
+      pendingDataset = false;
+    }
   }
 
   return {
@@ -100,11 +127,15 @@ export function createToolScratch(
     analysis,
     dataset,
     async load() {
-      if (!(await Dexie.exists(dbName))) {
-        freshAnalysis();
-        return;
+      if (!(await Dexie.exists(activeDb))) {
+        const legacy = LEGACY_DB[toolId];
+        if (legacy === undefined || !(await Dexie.exists(legacy))) {
+          freshAnalysis();
+          return;
+        }
+        activeDb = legacy;
       }
-      store = createWorkspace(dbName);
+      store = createWorkspace(activeDb);
       const cells = await store.listCells();
       const savedNote = cells.find((cell) => cell.kind === "text");
       const savedAnalysis = cells.find((cell) => cell.kind === "analysis");
@@ -114,9 +145,11 @@ export function createToolScratch(
         note.value = savedNote.text;
       }
       if (savedAnalysis) {
-        // Repair against the dataset the cell now faces (schema drift).
+        // Repair against the dataset the cell now faces (schema drift), and
+        // rewrite a retired tool id to the tool that absorbed it (Q17d).
         analysis.value = {
           ...savedAnalysis,
+          tool: toolId,
           options: tool.sanitize(dataset.value?.frame, savedAnalysis.options),
         };
       } else {
@@ -154,9 +187,26 @@ export function createToolScratch(
       // One slot (Q15): the new dataset replaces the old one.
       if (previous && previous.id !== next.id) await store!.deleteDataset(previous.id);
     },
+    seed(next) {
+      dataset.value = next;
+      pendingDataset = true;
+      analysis.value = {
+        ...(analysis.value ?? {
+          id: crypto.randomUUID(),
+          position: 2,
+          kind: "analysis" as const,
+          tool: toolId,
+          options: tool.defaultOptions(next.frame),
+        }),
+        datasetId: next.id,
+      };
+    },
     async reset() {
       store = undefined;
+      pendingDataset = false;
+      await Dexie.delete(activeDb);
       await Dexie.delete(dbName);
+      activeDb = dbName;
       note.value = "";
       noteCell = { id: crypto.randomUUID(), position: 1, kind: "text", text: "" };
       dataset.value = undefined;

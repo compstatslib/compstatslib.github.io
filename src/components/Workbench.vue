@@ -33,9 +33,33 @@ const card = TOOL_CARDS[props.toolId];
 const scratch = createToolScratch(props.toolId);
 const ensurePersisted = createPersistenceGuard();
 
+// A merged 2D model shows the data slot only on its Dataset side (Q17):
+// the sketch side has no dataset, and Q15's slot belongs to the data side.
+const wantsData = computed(() => {
+  if (tool.group !== "models2d") return false;
+  const options = scratch.analysis.value?.options as { source?: string } | undefined;
+  return options?.source === "data";
+});
+
 const ready = ref(false);
 onMounted(async () => {
   await scratch.load();
+  // A tool that needs data opens alive on its default demo (Q17b). The seed
+  // stays in memory: a visited tool is not work, so no DB and no resume
+  // badge until a real change (Q12).
+  if (tool.needsDataset && !scratch.dataset.value && tool.defaultDemo) {
+    const demo = demoDatasets().find((entry) => entry.key === tool.defaultDemo);
+    if (demo) {
+      scratch.seed({
+        id: crypto.randomUUID(),
+        name: demo.name,
+        source: "demo",
+        createdAt: Date.now(),
+        frame: demo.frame,
+        types: demo.types,
+      });
+    }
+  }
   noteDraft.value = scratch.note.value;
   editingNote.value = false;
   ready.value = true;
@@ -194,11 +218,20 @@ async function addToNotebook(): Promise<void> {
             </div>
           </div>
 
-          <aside v-if="tool.needsDataset && scratch.dataset.value" class="slot">
+          <aside
+            v-if="tool.needsDataset ? !!scratch.dataset.value : wantsData"
+            class="slot"
+          >
             <p class="pcap">Data</p>
-            <div class="ds">{{ scratch.dataset.value.name }}</div>
-            <div class="dim">{{ datasetDims }}</div>
-            <button class="swap" @click="pickerOpen = !pickerOpen">Replace data…</button>
+            <template v-if="scratch.dataset.value">
+              <div class="ds">{{ scratch.dataset.value.name }}</div>
+              <div class="dim">{{ datasetDims }}</div>
+              <button class="swap" @click="pickerOpen = !pickerOpen">Replace data…</button>
+            </template>
+            <template v-else>
+              <div class="dim">No dataset yet.</div>
+              <button class="swap" @click="pickerOpen = !pickerOpen">Pick data…</button>
+            </template>
             <div v-if="pickerOpen" class="picker">
               <button
                 v-for="demo in demos"
@@ -236,17 +269,9 @@ async function addToNotebook(): Promise<void> {
 
         <component
           :is="card"
-          v-else-if="!tool.needsDataset && scratch.analysis.value"
+          v-else-if="scratch.analysis.value"
           layout="beside"
-          :saved="scratch.analysis.value.options"
-          :height="520"
-          @change="patchOptions"
-        />
-        <component
-          :is="card"
-          v-else-if="scratch.dataset.value && scratch.analysis.value"
-          layout="beside"
-          :frame="scratch.dataset.value.frame"
+          :frame="scratch.dataset.value?.frame"
           :saved="scratch.analysis.value.options"
           :height="520"
           @change="patchOptions"

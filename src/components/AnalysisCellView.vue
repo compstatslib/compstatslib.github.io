@@ -31,6 +31,14 @@ const DEFAULT_HEIGHT = 420;
 
 const tool = computed(() => getTool(props.cell.tool));
 
+// A merged 2D model binds a dataset only on its Dataset side (Q17); the
+// header select appears with it so the cell can name its data.
+const wantsData = computed(
+  () =>
+    tool.value.group === "models2d" &&
+    (props.cell.options as { source?: string }).source === "data",
+);
+
 const dataset = computed(() =>
   props.datasets.find((candidate) => candidate.id === props.cell.datasetId),
 );
@@ -43,9 +51,18 @@ function rebind(event: Event): void {
 <template>
   <section class="analysis-cell">
     <header>
-      <span class="tag">{{ tool.label }}<template v-if="tool.needsDataset"> ·</template></span>
-      <select v-if="tool.needsDataset" class="dataset" :value="cell.datasetId" @change="rebind">
-        <option v-if="!dataset" :value="cell.datasetId">missing dataset</option>
+      <span class="tag"
+        >{{ tool.label }}<template v-if="tool.needsDataset || wantsData"> ·</template></span
+      >
+      <select
+        v-if="tool.needsDataset || wantsData"
+        class="dataset"
+        :value="cell.datasetId"
+        @change="rebind"
+      >
+        <option v-if="!dataset" :value="cell.datasetId">
+          {{ cell.datasetId ? "missing dataset" : "pick a dataset" }}
+        </option>
         <option v-for="d in datasets" :key="d.id" :value="d.id">{{ d.name }}</option>
       </select>
       <span class="spacer"></span>
@@ -72,6 +89,7 @@ function rebind(event: Event): void {
     <component
       :is="CARDS[cell.tool]"
       v-if="!tool.needsDataset"
+      :frame="dataset?.frame"
       :saved="cell.options"
       :height="cell.height"
       @change="(options: AnalysisCell['options']) => emit('patch', cell.id, { options })"

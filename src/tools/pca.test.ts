@@ -30,39 +30,116 @@ describe("pcaColumns and canPlotPca", () => {
 });
 
 describe("defaultPcaOptions", () => {
-  test("takes the first two numeric columns as x and y", () => {
-    expect(defaultPcaOptions(FRAME)).toEqual({ x: "mpg", y: "hp" });
+  test("starts on the sketch side without a frame", () => {
+    expect(defaultPcaOptions()).toEqual({ source: "sketch", points: [] });
+  });
+
+  test("starts on the data side with a frame, on the first two numeric columns", () => {
+    expect(defaultPcaOptions(FRAME)).toEqual({
+      source: "data",
+      points: [],
+      x: "mpg",
+      y: "hp",
+    });
   });
 });
 
 describe("sanitizePcaOptions", () => {
-  test("keeps a valid mapping and the meancenter flag", () => {
+  test("keeps a valid data-side mapping and the meancenter flag", () => {
     expect(
-      sanitizePcaOptions(FRAME, { x: "wt", y: "mpg", meancenter: false }),
-    ).toEqual({ x: "wt", y: "mpg", meancenter: false });
+      sanitizePcaOptions(FRAME, {
+        source: "data",
+        points: [],
+        x: "wt",
+        y: "mpg",
+        meancenter: false,
+      }),
+    ).toEqual({ source: "data", points: [], x: "wt", y: "mpg", meancenter: false });
+  });
+
+  test("reads a legacy data save (columns, no source) as the data side", () => {
+    expect(sanitizePcaOptions(FRAME, { x: "wt", y: "mpg" } as never)).toEqual({
+      source: "data",
+      points: [],
+      x: "wt",
+      y: "mpg",
+    });
+  });
+
+  test("reads a legacy sandbox save (points, no source) as the sketch side", () => {
+    expect(
+      sanitizePcaOptions(undefined, {
+        points: [{ x: -12.5, y: 40 }],
+        meancenter: false,
+      } as never),
+    ).toEqual({ source: "sketch", points: [{ x: -12.5, y: 40 }], meancenter: false });
   });
 
   test("repairs an unknown or non-numeric column to the first free one", () => {
-    expect(sanitizePcaOptions(FRAME, { x: "gone", y: "hp" })).toEqual({
-      x: "mpg",
-      y: "hp",
-    });
-    expect(sanitizePcaOptions(FRAME, { x: "name", y: "name" })).toEqual({
-      x: "mpg",
-      y: "hp",
-    });
+    expect(
+      sanitizePcaOptions(FRAME, { source: "data", points: [], x: "gone", y: "hp" }),
+    ).toEqual({ source: "data", points: [], x: "mpg", y: "hp" });
+    expect(
+      sanitizePcaOptions(FRAME, { source: "data", points: [], x: "name", y: "name" }),
+    ).toEqual({ source: "data", points: [], x: "mpg", y: "hp" });
   });
 
   test("breaks up duplicate roles, keeping the first claim", () => {
     // Picking a taken column in the UI therefore swaps, as the 3D cards do.
-    expect(sanitizePcaOptions(FRAME, { x: "hp", y: "hp" })).toEqual({
+    expect(
+      sanitizePcaOptions(FRAME, { source: "data", points: [], x: "hp", y: "hp" }),
+    ).toEqual({ source: "data", points: [], x: "hp", y: "mpg" });
+  });
+
+  test("keeps the columns unvalidated while no frame is present", () => {
+    expect(
+      sanitizePcaOptions(undefined, { source: "data", points: [], x: "a", y: "b" }),
+    ).toEqual({ source: "data", points: [], x: "a", y: "b" });
+  });
+
+  test("drops malformed sketch points and strips stray fields", () => {
+    expect(
+      sanitizePcaOptions(undefined, {
+        source: "sketch",
+        points: [
+          { x: 1, y: 2, id: 7 } as unknown as { x: number; y: number },
+          { x: Number.NaN, y: 2 },
+          "click" as never,
+          { x: 5, y: 6 },
+        ],
+      }),
+    ).toEqual({ source: "sketch", points: [{ x: 1, y: 2 }, { x: 5, y: 6 }] });
+  });
+
+  test("falls back to the empty sketch for garbage", () => {
+    expect(sanitizePcaOptions(undefined, {} as never)).toEqual({
+      source: "sketch",
+      points: [],
+    });
+  });
+
+  test("keeps both sides at once: a source flip loses nothing", () => {
+    expect(
+      sanitizePcaOptions(FRAME, {
+        source: "sketch",
+        points: [{ x: 5, y: 5 }],
+        x: "hp",
+        y: "wt",
+        meancenter: true,
+      }),
+    ).toEqual({
+      source: "sketch",
+      points: [{ x: 5, y: 5 }],
       x: "hp",
-      y: "mpg",
+      y: "wt",
+      meancenter: true,
     });
   });
 
   test("keeps meancenter only as a boolean", () => {
     const repaired = sanitizePcaOptions(FRAME, {
+      source: "data",
+      points: [],
       x: "mpg",
       y: "hp",
       meancenter: "yes" as unknown as boolean,
