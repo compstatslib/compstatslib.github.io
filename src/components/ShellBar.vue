@@ -4,6 +4,9 @@
 // so view chrome stays beside the controllers that drive it.
 import { inject } from "vue";
 import { GoKey } from "../shell/viewState";
+// The CompStatsLib mark (the saddle surface), taken from the GitHub
+// organization avatar at https://github.com/compstatslib.
+import logoUrl from "../assets/compstatslib-logo.png";
 
 defineProps<{
   /** Which tab reads as active; tool routes keep the Gallery tab on. */
@@ -15,7 +18,10 @@ const go = inject(GoKey)!;
 
 <template>
   <header class="shellbar">
-    <span class="brand">compstats</span>
+    <button class="brand" title="Back to the gallery" @click="go({ view: 'gallery' })">
+      <img class="mark" :src="logoUrl" alt="" />
+      <span class="wordmark">CompStats</span>
+    </button>
     <nav class="tabs">
       <button
         class="tab"
@@ -47,9 +53,26 @@ const go = inject(GoKey)!;
   min-height: 54px;
 }
 .brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+.mark {
+  height: 36px;
+  width: auto;
+  display: block;
+}
+.wordmark {
   font-family: var(--font-mono);
-  font-size: 15px;
+  font-size: var(--fs-brand);
   font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  color: var(--ink);
 }
 .tabs {
   display: flex;
@@ -60,7 +83,7 @@ const go = inject(GoKey)!;
 }
 .tab {
   font: inherit;
-  font-size: 13px;
+  font-size: var(--fs-md);
   color: var(--ink2);
   background: none;
   border: none;
