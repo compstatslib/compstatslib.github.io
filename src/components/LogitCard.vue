@@ -6,8 +6,9 @@
 // gadget's wide 0..50 sketch window; with one, the library's window follows
 // the points and the click math uses the same window, so clicks land
 // correctly after a load. The 0/1 rails hold in both windows: a click above
-// the half line lands as a 1, below it as a 0. Clearing the points also
-// clears the origin — the card returns to a pure sketch.
+// the half line lands as a 1, below it as a 0. Clearing belongs to the same
+// data chrome, not here: points and a loaded dataset are one thing to the
+// user, so one control drops both.
 import { computed, onMounted, ref, watch } from "vue";
 import { eventPixel, logitScale, pixelInArea, plotLogit } from "@compstats/core";
 import type { LegendLocation } from "@compstats/core";
@@ -148,13 +149,6 @@ const checked = (event: Event): boolean => (event.target as HTMLInputElement).ch
           <option v-for="loc in LEGEND_CHOICES" :key="loc">{{ loc }}</option>
         </select>
       </label>
-      <button
-        type="button"
-        :disabled="card.options.value.points.length === 0"
-        @click="card.set({ points: [], origin: undefined })"
-      >
-        clear points
-      </button>
       <span class="readout">{{ card.options.value.points.length }} points</span>
     </div>
     <canvas ref="surface" class="surface clickable" @click="addPoint"></canvas>
@@ -188,10 +182,10 @@ const checked = (event: Event): boolean => (event.target as HTMLInputElement).ch
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 14px;
+  font-size: var(--fs-base);
 }
 .controls button {
-  font-size: 13px;
+  font-size: var(--fs-md);
   padding: 3px 10px;
   border: 1px solid #cdd4da;
   border-radius: 6px;
@@ -204,7 +198,7 @@ const checked = (event: Event): boolean => (event.target as HTMLInputElement).ch
 }
 .readout {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--fs-sm);
   color: var(--ink2);
 }
 .surface {
@@ -218,7 +212,7 @@ const checked = (event: Event): boolean => (event.target as HTMLInputElement).ch
   cursor: crosshair;
 }
 .note {
-  font-size: 13px;
+  font-size: var(--fs-md);
   color: #5d6670;
   margin: 0 0 4px;
 }
@@ -226,7 +220,7 @@ const checked = (event: Event): boolean => (event.target as HTMLInputElement).ch
   margin-top: 8px;
 }
 .error {
-  font-size: 14px;
+  font-size: var(--fs-base);
   color: #b04a2f;
   background: #fdf3f0;
   border: 1px solid #e8bcae;

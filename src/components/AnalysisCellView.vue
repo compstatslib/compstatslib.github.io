@@ -82,9 +82,12 @@ const columnChoices = computed(() =>
     : loadColumnChoices(props.cell.tool as Load2dToolId, originDataset.value.frame),
 );
 
+const pointCount = computed(
+  () => (savedOptions.value as { points?: readonly unknown[] }).points?.length ?? 0,
+);
+
 const clicksAtRisk = computed(() => {
-  const points = (savedOptions.value as { points?: readonly unknown[] }).points;
-  const count = points?.length ?? 0;
+  const count = pointCount.value;
   if (!is2d.value || count === 0) return 0;
   return origin.value === undefined ? count : origin.value.edited;
 });
@@ -123,6 +126,18 @@ function loadFrom(event: Event): void {
   select.value = originDataset.value?.id ?? "";
   if (!picked) return;
   guarded(() => applyLoad(picked));
+}
+
+// Clicked points and loaded columns are one thing to the user, so one
+// control empties the plot and drops the origin with it.
+function clearData(): void {
+  emit("patch", props.cell.id, {
+    options: {
+      ...(savedOptions.value as Record<string, unknown>),
+      points: [],
+      origin: undefined,
+    } as AnalysisCell["options"],
+  });
 }
 
 function repickColumn(role: "x" | "y", event: Event): void {
@@ -186,6 +201,9 @@ function rebind(event: Event): void {
             <option v-for="name in columnChoices.y" :key="name">{{ name }}</option>
           </select>
         </template>
+        <button v-if="pointCount > 0" class="action" @click="clearData">
+          Clear data
+        </button>
         <template v-if="pending">
           <span class="ask">
             Discard {{ clicksAtRisk }} clicked
@@ -263,7 +281,7 @@ header {
 }
 .tag {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--fs-sm);
   color: var(--ink2);
   background: var(--fill);
   border-radius: 4px;
@@ -271,7 +289,7 @@ header {
 }
 .dataset {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--fs-sm);
   color: var(--ink2);
   border: 1px solid var(--line);
   border-radius: 4px;
@@ -279,7 +297,7 @@ header {
   padding: 2px 4px;
 }
 .ask {
-  font-size: 12.5px;
+  font-size: var(--fs-sm);
   color: var(--accent);
 }
 .spacer {
@@ -289,11 +307,25 @@ header {
   display: flex;
   gap: 2px;
 }
+/* A real button, like the sampling card's Reset: "Clear data" drops the
+   points and their dataset, so it must be findable, not ghosted. */
+.action {
+  font: inherit;
+  font-size: var(--fs-md);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 3px 10px;
+  cursor: pointer;
+}
+.action:hover {
+  background: var(--fill-lite);
+}
 .ghost {
   border: none;
   background: none;
   color: var(--ink2);
-  font-size: 13px;
+  font-size: var(--fs-md);
   cursor: pointer;
   padding: 4px 6px;
   border-radius: 4px;
@@ -309,7 +341,7 @@ header {
   color: var(--accent);
 }
 .error {
-  font-size: 14px;
+  font-size: var(--fs-base);
   color: var(--error-ink);
   background: var(--error-bg);
   border: 1px solid var(--error-line);

@@ -1,9 +1,8 @@
+import type { DataFrame } from "@compstats/core";
 import { expect, test } from "bun:test";
 import Dexie from "dexie";
-import type { DataFrame } from "@compstats/core";
-import { createWorkspace, type StoredDataset } from "../data/workspace";
 import { parseProjectFile, serializeProject } from "../data/projectFile";
-import type { TTestCellOptions } from "./tTest";
+import { createWorkspace, type StoredDataset } from "../data/workspace";
 import {
   addScratchToNotebook,
   createToolScratch,
@@ -11,6 +10,7 @@ import {
   scratchDbName,
   scratchExists,
 } from "./scratch";
+import type { TTestCellOptions } from "./tTest";
 
 let nextDb = 0;
 const freshName = () => `scratch-test-${++nextDb}`;
@@ -209,6 +209,33 @@ test("addScratchToNotebook copies no dataset for a 2D model (Q18e)", async () =>
   expect(cells.map((c) => c.kind)).toEqual(["analysis"]);
   const analysis = cells[0]!;
   expect(analysis.kind === "analysis" && analysis.datasetId).toBeUndefined();
+});
+
+test("clearDataset empties the slot and forgets the stored dataset", async () => {
+  // "Clear data" returns a 2D tool to its fresh state (Q18): the plot
+  // empties, and the slot dataset goes with it.
+  const name = freshName();
+  const scratch = createToolScratch("regression", name);
+  await scratch.load();
+  await scratch.setDataset(dataset("cars", { a: [1, 2], b: [3, 4] }));
+  await scratch.clearDataset();
+
+  expect(scratch.dataset.value).toBeUndefined();
+  expect(scratch.analysis.value?.datasetId).toBeUndefined();
+  expect(await createWorkspace(name).listDatasets()).toEqual([]);
+
+  const resumed = createToolScratch("regression", name);
+  await resumed.load();
+  expect(resumed.dataset.value).toBeUndefined();
+  expect(resumed.analysis.value?.datasetId).toBeUndefined();
+});
+
+test("clearDataset before any persisted change writes nothing", async () => {
+  const name = freshName();
+  const scratch = createToolScratch("regression", name);
+  await scratch.load();
+  await scratch.clearDataset();
+  expect(await Dexie.exists(name)).toBe(false);
 });
 
 test("seed fills the slot in memory without creating the DB", async () => {

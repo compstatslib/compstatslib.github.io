@@ -5,8 +5,8 @@
 // cell own the load UI). Without an origin the card keeps the library's
 // fixed −5..50 teaching window; with one, the window fits the points and
 // the click math uses the same limits, so clicks land correctly after a
-// load. Clearing the points also clears the origin — the card returns to a
-// pure sketch.
+// load. Clearing belongs to the same data chrome, not here: points and a
+// loaded dataset are one thing to the user, so one control drops both.
 import { computed, onMounted, ref, watch } from "vue";
 import {
   eventPixel,
@@ -118,13 +118,6 @@ const checked = (event: Event): boolean => (event.target as HTMLInputElement).ch
         />
         statistics
       </label>
-      <button
-        type="button"
-        :disabled="card.options.value.points.length === 0"
-        @click="card.set({ points: [], origin: undefined })"
-      >
-        clear points
-      </button>
       <span class="readout">{{ card.options.value.points.length }} points</span>
     </div>
     <canvas ref="surface" class="surface clickable" @click="addPoint"></canvas>
@@ -153,10 +146,10 @@ const checked = (event: Event): boolean => (event.target as HTMLInputElement).ch
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 14px;
+  font-size: var(--fs-base);
 }
 .controls button {
-  font-size: 13px;
+  font-size: var(--fs-md);
   padding: 3px 10px;
   border: 1px solid #cdd4da;
   border-radius: 6px;
@@ -169,7 +162,7 @@ const checked = (event: Event): boolean => (event.target as HTMLInputElement).ch
 }
 .readout {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--fs-sm);
   color: var(--ink2);
 }
 .surface {
@@ -183,7 +176,7 @@ const checked = (event: Event): boolean => (event.target as HTMLInputElement).ch
   cursor: crosshair;
 }
 .note {
-  font-size: 13px;
+  font-size: var(--fs-md);
   color: #5d6670;
   margin: 0 0 4px;
 }
@@ -191,7 +184,7 @@ const checked = (event: Event): boolean => (event.target as HTMLInputElement).ch
   margin-top: 8px;
 }
 .error {
-  font-size: 14px;
+  font-size: var(--fs-base);
   color: #b04a2f;
   background: #fdf3f0;
   border: 1px solid #e8bcae;

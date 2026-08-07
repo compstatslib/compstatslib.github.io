@@ -62,6 +62,8 @@ export interface ToolScratch {
   patch(changes: AnalysisCellChanges): Promise<void>;
   /** Fills or replaces the single data slot and repairs the options (Q15). */
   setDataset(dataset: StoredDataset): Promise<void>;
+  /** Empties the slot: a cleared 2D plot has no data behind it (Q18). */
+  clearDataset(): Promise<void>;
   /**
    * Fills the slot in memory only (Q17b): a tool that needs data opens on
    * its default demo, but a visited tool is not work (Q12), so nothing is
@@ -199,6 +201,20 @@ export function createToolScratch(
       await store!.saveDataset(next);
       // One slot (Q15): the new dataset replaces the old one.
       if (previous && previous.id !== next.id) await store!.deleteDataset(previous.id);
+    },
+    async clearDataset() {
+      const previous = dataset.value;
+      dataset.value = undefined;
+      pendingDataset = false;
+      if (analysis.value?.datasetId !== undefined) {
+        const { datasetId: stale, ...cell } = analysis.value;
+        void stale;
+        analysis.value = cell;
+      }
+      // A never-persisted scratch stays unwritten: clearing is not work.
+      if (store === undefined) return;
+      await persist();
+      if (previous) await store.deleteDataset(previous.id);
     },
     seed(next) {
       dataset.value = next;

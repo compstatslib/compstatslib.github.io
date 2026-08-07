@@ -99,8 +99,9 @@ async function closeNote(): Promise<void> {
 }
 
 // --- the data panel (Q15/Q18) ------------------------------------------
+// One way in, always visible: the demo list and the CSV upload stay at the
+// top of the panel in every state; the loaded dataset shows below them.
 const demos = demoDatasets().filter((demo) => tool.canUse(demo.frame));
-const pickerOpen = ref(false);
 const importing = ref(false);
 
 const options = computed(
@@ -177,8 +178,14 @@ const datasetDims = computed(() => {
   return `${frame[columns[0]!]?.length ?? 0} × ${columns.length}`;
 });
 
+const loadHint = computed(() => {
+  if (scratch.dataset.value) return "Replace the data on the plot:";
+  return is2d
+    ? "Click to add data points,\nor load data:"
+    : "Pick a dataset to plot:";
+});
+
 async function useDemo(demo: DemoDataset): Promise<void> {
-  pickerOpen.value = false;
   await guarded(`load ${demo.name}`, () =>
     loadDataset({
       id: crypto.randomUUID(),
@@ -196,7 +203,6 @@ async function pickFile(event: Event): Promise<void> {
   const file = input.files?.[0];
   input.value = "";
   if (!file) return;
-  pickerOpen.value = false;
   flow.start(file.name, await file.text());
   importing.value = true;
 }
@@ -218,6 +224,15 @@ async function repickColumn(role: "x" | "y", event: Event): Promise<void> {
   );
 }
 
+// Clicked points and a loaded dataset are one thing to the user — a click on
+// a loaded plot adds a data point — so one control drops both. The emptied
+// options travel through patchOptions, which empties the slot behind them.
+async function clearData(): Promise<void> {
+  const current = scratch.analysis.value?.options;
+  if (!current) return;
+  await patchOptions({ ...current, points: [], origin: undefined } as AnalysisOptions);
+}
+
 async function reloadFromData(): Promise<void> {
   const dataset = scratch.dataset.value;
   if (!dataset || !origin.value) return;
@@ -229,7 +244,27 @@ async function reloadFromData(): Promise<void> {
 async function patchOptions(options: AnalysisOptions): Promise<void> {
   void ensurePersisted();
   await scratch.patch({ options });
+  // "Clear data" empties the plot and drops the origin (Q18); the loaded
+  // dataset has nothing on the plot left, so the slot empties with it and
+  // the panel returns to its first-open state.
+  const next = options as { points?: readonly unknown[]; origin?: PointsOrigin };
+  if (
+    is2d &&
+    scratch.dataset.value &&
+    (next.points?.length ?? 0) === 0 &&
+    next.origin === undefined
+  ) {
+    await scratch.clearDataset();
+  }
 }
+
+// The card renders unless a data tool still waits for its dataset; the
+// Settings caption over its controls column follows the same rule.
+const cardShown = computed(
+  () =>
+    scratch.analysis.value !== undefined &&
+    !(tool.needsDataset && !scratch.dataset.value),
+);
 
 // --- the two exits (Q11/Q6) --------------------------------------------
 const menuOpen = ref(false);
@@ -288,25 +323,25 @@ async function addToNotebook(): Promise<void> {
           <aside v-if="hasDataPanel" class="datapanel">
             <p class="pcap">Data</p>
 
-            <template v-if="scratch.dataset.value">
+            <p class="hint">{{ loadHint }}</p>
+            <button
+              v-for="demo in demos"
+              :key="demo.name"
+              class="way"
+              @click="useDemo(demo)"
+            >
+              {{ demo.name }}
+            </button>
+            <label class="way upload">
+              Upload CSV…
+              <input type="file" accept=".csv,text/csv" @change="pickFile" />
+            </label>
+
+            <div v-if="scratch.dataset.value" class="loaded">
+              <p class="pcap">Loaded</p>
               <div class="slot">
                 <div class="ds">{{ scratch.dataset.value.name }}</div>
                 <div class="dim">{{ datasetDims }}</div>
-                <button class="swap" @click="pickerOpen = !pickerOpen">Replace data…</button>
-                <div v-if="pickerOpen" class="picker">
-                  <button
-                    v-for="demo in demos"
-                    :key="demo.name"
-                    class="menu-item"
-                    @click="useDemo(demo)"
-                  >
-                    {{ demo.name }}
-                  </button>
-                  <label class="menu-item">
-                    Upload CSV…
-                    <input type="file" accept=".csv,text/csv" @change="pickFile" />
-                  </label>
-                </div>
               </div>
               <template v-if="is2d && columnChoices && loadedColumns">
                 <label class="col">
@@ -321,52 +356,21 @@ async function addToNotebook(): Promise<void> {
                     <option v-for="name in columnChoices.y" :key="name">{{ name }}</option>
                   </select>
                 </label>
-                <div v-if="origin && origin.edited > 0" class="edited">
-                  <b>Edited</b> — {{ origin.edited }}
-                  {{ origin.edited === 1 ? "point" : "points" }} added by click.
-                </div>
-                <button v-if="origin" class="linkbtn" @click="reloadFromData">
-                  Reload from data
-                </button>
-              </template>
-            </template>
-
-            <template v-else-if="is2d">
-              <p class="hint">The plot holds your clicked points. Or load data:</p>
-              <button
-                v-for="demo in demos"
-                :key="demo.name"
-                class="way"
-                @click="useDemo(demo)"
-              >
-                {{ demo.name }}
-              </button>
-              <label class="way upload">
-                Upload CSV…
-                <input type="file" accept=".csv,text/csv" @change="pickFile" />
-              </label>
-            </template>
-
-            <template v-else>
-              <div class="slot">
-                <div class="dim">No dataset yet.</div>
-                <button class="swap" @click="pickerOpen = !pickerOpen">Pick data…</button>
-                <div v-if="pickerOpen" class="picker">
-                  <button
-                    v-for="demo in demos"
-                    :key="demo.name"
-                    class="menu-item"
-                    @click="useDemo(demo)"
-                  >
-                    {{ demo.name }}
+                <template v-if="origin && origin.edited > 0">
+                  <div class="edited">
+                    <b>Edited</b> — {{ origin.edited }}
+                    {{ origin.edited === 1 ? "point" : "points" }} added by click.
+                  </div>
+                  <button class="linkbtn" @click="reloadFromData">
+                    Reload from data
                   </button>
-                  <label class="menu-item">
-                    Upload CSV…
-                    <input type="file" accept=".csv,text/csv" @change="pickFile" />
-                  </label>
-                </div>
-              </div>
-            </template>
+                </template>
+              </template>
+            </div>
+
+            <div v-if="is2d && (pointCount > 0 || scratch.dataset.value)" class="clearrow">
+              <button class="action" @click="clearData">Clear data</button>
+            </div>
 
             <div v-if="pending" class="confirm">
               <p>
@@ -374,7 +378,7 @@ async function addToNotebook(): Promise<void> {
                 {{ clicksAtRisk === 1 ? "point" : "points" }}?
               </p>
               <div class="row">
-                <button class="danger" @click="confirmPending">Discard and load</button>
+                <button class="danger" @click="confirmPending">Discard</button>
                 <button class="keep" @click="pending = null">Keep</button>
               </div>
             </div>
@@ -401,6 +405,7 @@ async function addToNotebook(): Promise<void> {
                   Add a note…
                 </div>
               </div>
+              <p v-if="cardShown" class="pcap scap">Settings</p>
             </div>
 
             <div v-if="tool.needsDataset && !scratch.dataset.value" class="empty">
@@ -437,7 +442,7 @@ async function addToNotebook(): Promise<void> {
 }
 .back {
   font: inherit;
-  font-size: 18px;
+  font-size: var(--fs-xl);
   line-height: 1;
   color: var(--ink2);
   background: none;
@@ -451,7 +456,7 @@ async function addToNotebook(): Promise<void> {
   border-color: var(--accent);
 }
 .crumb {
-  font-size: 15px;
+  font-size: var(--fs-lg);
   font-weight: 600;
 }
 .spacer {
@@ -462,7 +467,7 @@ async function addToNotebook(): Promise<void> {
 }
 .dots {
   font: inherit;
-  font-size: 14px;
+  font-size: var(--fs-base);
   letter-spacing: 0.06em;
   color: var(--ink2);
   background: none;
@@ -495,7 +500,7 @@ async function addToNotebook(): Promise<void> {
   display: block;
   width: 100%;
   font: inherit;
-  font-size: 13px;
+  font-size: var(--fs-md);
   text-align: left;
   color: var(--ink2);
   background: none;
@@ -548,7 +553,7 @@ async function addToNotebook(): Promise<void> {
 .note textarea {
   width: 100%;
   font-family: var(--font-mono);
-  font-size: 14px;
+  font-size: var(--fs-base);
   line-height: 1.5;
   color: var(--ink);
   background: var(--surface);
@@ -576,66 +581,49 @@ async function addToNotebook(): Promise<void> {
 }
 .pcap {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--fs-cap);
   text-transform: uppercase;
   letter-spacing: 0.12em;
   color: var(--ink2);
   margin: 0 0 6px;
 }
+/* The controls caption sits level with the Data caption, whose panel
+   pushes its text down by border + padding. */
+.scap {
+  margin-top: 11px;
+}
 .slot {
-  position: relative;
   background: var(--fill-lite);
   border: 1px solid var(--line);
   border-radius: 6px;
   padding: 8px 10px;
 }
 .ds {
-  font-size: 14px;
+  font-size: var(--fs-base);
   font-weight: 600;
 }
 .dim {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--fs-xs);
   color: var(--ink2);
-  margin-bottom: 8px;
 }
-.swap {
-  font: inherit;
-  font-size: 12px;
-  color: var(--ink2);
-  background: none;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  padding: 3px 8px;
-  cursor: pointer;
-}
-.swap:hover {
-  color: var(--accent);
-  border-color: var(--accent);
-}
-.picker {
-  position: absolute;
-  top: calc(100% + 4px);
-  right: 0;
-  left: 0;
-  z-index: 30;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.12);
-  padding: 4px;
+.loaded {
+  border-top: 1px solid var(--line);
+  margin-top: 12px;
+  padding-top: 10px;
 }
 .hint {
-  font-size: 12.5px;
+  font-size: var(--fs-sm);
   color: var(--ink2);
   margin: 0 0 8px;
+  white-space: pre-line;
 }
 /* The ways in (Q18g): every usable demo listed at once, upload under them. */
 .way {
   display: block;
   width: 100%;
   font: inherit;
-  font-size: 13px;
+  font-size: var(--fs-md);
   text-align: left;
   color: var(--accent);
   background: none;
@@ -661,17 +649,17 @@ async function addToNotebook(): Promise<void> {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--fs-md);
   color: var(--ink2);
   margin-top: 8px;
 }
 .col select {
   font: inherit;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   max-width: 110px;
 }
 .edited {
-  font-size: 12px;
+  font-size: var(--fs-sm);
   color: var(--ink);
   border-top: 1px solid var(--line);
   margin-top: 10px;
@@ -682,7 +670,7 @@ async function addToNotebook(): Promise<void> {
 }
 .linkbtn {
   font: inherit;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   color: var(--accent);
   background: none;
   border: none;
@@ -692,12 +680,31 @@ async function addToNotebook(): Promise<void> {
 .linkbtn:hover {
   text-decoration: underline;
 }
+/* The panel's last word: it empties the plot and the slot together. A real
+   button, like the sampling card's Reset — a link read as decoration. */
+.clearrow {
+  border-top: 1px solid var(--line);
+  margin-top: 12px;
+  padding-top: 10px;
+}
+.action {
+  font: inherit;
+  font-size: var(--fs-md);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+.action:hover {
+  background: var(--fill-lite);
+}
 .confirm {
   border: 1px solid var(--accent);
   border-radius: 6px;
   padding: 8px 10px;
   margin-top: 10px;
-  font-size: 12.5px;
+  font-size: var(--fs-sm);
 }
 .confirm p {
   margin: 0 0 8px;
@@ -708,7 +715,7 @@ async function addToNotebook(): Promise<void> {
 }
 .confirm button {
   font: inherit;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   border-radius: 6px;
   padding: 3px 8px;
   cursor: pointer;
@@ -732,14 +739,14 @@ async function addToNotebook(): Promise<void> {
   color: var(--ink2);
 }
 .added {
-  font-size: 13px;
+  font-size: var(--fs-md);
   color: var(--accent);
   justify-self: end;
   margin-right: 12px;
 }
 .primary {
   font: inherit;
-  font-size: 13px;
+  font-size: var(--fs-md);
   font-weight: 600;
   color: var(--surface);
   background: var(--accent);
