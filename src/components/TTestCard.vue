@@ -95,14 +95,14 @@ const checked = (event: Event): boolean => (event.target as HTMLInputElement).ch
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 14px;
+  font-size: var(--fs-base);
 }
 .controls input[type="range"] {
   width: 90px;
 }
 .readout {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--fs-sm);
   color: var(--ink2);
   min-width: 3ch;
 }
@@ -114,11 +114,11 @@ const checked = (event: Event): boolean => (event.target as HTMLInputElement).ch
   box-shadow: 0 1px 2px rgba(30, 36, 42, 0.06), 0 4px 12px rgba(30, 36, 42, 0.08);
 }
 .note {
-  font-size: 13px;
+  font-size: var(--fs-md);
   color: #5d6670;
 }
 .error {
-  font-size: 14px;
+  font-size: var(--fs-base);
   color: #b04a2f;
   background: #fdf3f0;
   border: 1px solid #e8bcae;

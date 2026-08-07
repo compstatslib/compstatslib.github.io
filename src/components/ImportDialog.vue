@@ -101,14 +101,14 @@ header {
   flex-wrap: wrap;
 }
 h2 {
-  font-size: 18px;
+  font-size: var(--fs-xl);
   margin: 0;
 }
 label {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 14px;
+  font-size: var(--fs-base);
   color: var(--ink2);
 }
 input {
@@ -126,7 +126,7 @@ input {
 table {
   border-collapse: collapse;
   width: 100%;
-  font-size: 14px;
+  font-size: var(--fs-base);
 }
 th,
 td {
@@ -140,12 +140,12 @@ th {
 }
 .col-name {
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: var(--fs-md);
   margin-right: 8px;
 }
 .chip {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--fs-xs);
   color: var(--ink2);
   background: var(--fill);
   border: 1px solid var(--line);
@@ -158,7 +158,7 @@ th {
   border-color: var(--accent);
 }
 .meta {
-  font-size: 13px;
+  font-size: var(--fs-md);
   color: var(--ink2);
   margin: 0;
 }
@@ -168,7 +168,7 @@ footer {
 }
 button {
   font: inherit;
-  font-size: 14px;
+  font-size: var(--fs-base);
   border: 1px solid var(--line);
   background: var(--surface);
   color: var(--ink);
@@ -186,7 +186,7 @@ button {
   cursor: default;
 }
 .error {
-  font-size: 14px;
+  font-size: var(--fs-base);
   color: var(--error-ink);
   background: var(--error-bg);
   border: 1px solid var(--error-line);

@@ -76,7 +76,7 @@ function close(): void {
 textarea {
   width: 100%;
   font-family: var(--font-mono);
-  font-size: 14px;
+  font-size: var(--fs-base);
   line-height: 1.5;
   color: var(--ink);
   background: var(--surface);

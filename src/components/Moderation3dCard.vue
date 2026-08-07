@@ -162,7 +162,7 @@ const checked = (event: Event): boolean => (event.target as HTMLInputElement).ch
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 14px;
+  font-size: var(--fs-base);
 }
 .controls input[type="range"] {
   width: 90px;
@@ -174,11 +174,11 @@ const checked = (event: Event): boolean => (event.target as HTMLInputElement).ch
   overflow: hidden;
 }
 .note {
-  font-size: 13px;
+  font-size: var(--fs-md);
   color: #5d6670;
 }
 .error {
-  font-size: 14px;
+  font-size: var(--fs-base);
   color: #b04a2f;
   background: #fdf3f0;
   border: 1px solid #e8bcae;

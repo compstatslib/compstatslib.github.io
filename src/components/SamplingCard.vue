@@ -130,20 +130,20 @@ const selection = (event: Event): number =>
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 14px;
+  font-size: var(--fs-base);
 }
 .controls select {
   border: 1px solid var(--line);
   border-radius: 4px;
   padding: 3px 6px;
-  font-size: 13px;
+  font-size: var(--fs-md);
   background: var(--surface);
 }
 .action {
   border: 1px solid var(--line);
   border-radius: 6px;
   background: var(--surface);
-  font-size: 13px;
+  font-size: var(--fs-md);
   padding: 4px 10px;
   cursor: pointer;
 }
@@ -152,7 +152,7 @@ const selection = (event: Event): number =>
 }
 .readout {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--fs-sm);
   color: var(--ink2);
 }
 .surface {
@@ -163,7 +163,7 @@ const selection = (event: Event): number =>
   box-shadow: 0 1px 2px rgba(30, 36, 42, 0.06), 0 4px 12px rgba(30, 36, 42, 0.08);
 }
 .error {
-  font-size: 14px;
+  font-size: var(--fs-base);
   color: #b04a2f;
   background: #fdf3f0;
   border: 1px solid #e8bcae;

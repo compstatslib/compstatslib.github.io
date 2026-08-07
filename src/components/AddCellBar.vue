@@ -100,7 +100,7 @@ function confirm(): void {
 }
 button {
   font: inherit;
-  font-size: 14px;
+  font-size: var(--fs-base);
   border: none;
   background: none;
   color: var(--ink2);
@@ -117,7 +117,7 @@ button:disabled {
   cursor: default;
 }
 .hint {
-  font-size: 13px;
+  font-size: var(--fs-md);
   color: var(--ink2);
   font-style: italic;
 }
@@ -125,12 +125,12 @@ label {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 14px;
+  font-size: var(--fs-base);
   color: var(--ink2);
 }
 select {
   font: inherit;
-  font-size: 14px;
+  font-size: var(--fs-base);
 }
 
 /* Compact divider: a thin strip whose pill of controls appears on hover
@@ -182,7 +182,7 @@ select {
 .add-cell.compact button,
 .add-cell.compact label,
 .add-cell.compact select {
-  font-size: 12px;
+  font-size: var(--fs-sm);
 }
 .add-cell.compact button {
   padding: 2px 6px;

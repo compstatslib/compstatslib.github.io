@@ -207,7 +207,7 @@ async function addAnalysis(tool: ToolId, datasetId: string, at?: number): Promis
 }
 .title {
   font: inherit;
-  font-size: 15px;
+  font-size: var(--fs-lg);
   color: var(--ink);
   background: none;
   border: 1px solid transparent;
@@ -223,7 +223,7 @@ async function addAnalysis(tool: ToolId, datasetId: string, at?: number): Promis
 }
 .export {
   font: inherit;
-  font-size: 13px;
+  font-size: var(--fs-md);
   color: var(--ink2);
   background: none;
   border: 1px solid var(--line);
@@ -259,7 +259,7 @@ aside.open {
   border: none;
   background: none;
   color: var(--ink2);
-  font-size: 13px;
+  font-size: var(--fs-md);
   cursor: pointer;
   padding: 2px 4px;
   margin-bottom: 10px;
@@ -271,7 +271,7 @@ aside.open {
 .rail-label {
   writing-mode: vertical-rl;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--fs-cap);
   letter-spacing: 0.14em;
 }
 .doc-scroll {

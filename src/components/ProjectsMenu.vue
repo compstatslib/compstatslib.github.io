@@ -100,7 +100,7 @@ function pickFile(event: Event): void {
 }
 .trigger {
   font: inherit;
-  font-size: 13px;
+  font-size: var(--fs-md);
   color: var(--ink2);
   background: none;
   border: 1px solid var(--line);
@@ -146,7 +146,7 @@ ul {
 }
 .name {
   font: inherit;
-  font-size: 14px;
+  font-size: var(--fs-base);
   flex: 1;
   text-align: left;
   border: none;
@@ -165,7 +165,7 @@ ul {
 }
 .open-tag {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--fs-cap);
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--accent);
@@ -175,7 +175,7 @@ ul {
   border: none;
   background: none;
   color: var(--ink2);
-  font-size: 12px;
+  font-size: var(--fs-sm);
   cursor: pointer;
   padding: 2px 6px;
   border-radius: 4px;
@@ -188,7 +188,7 @@ ul {
 .action {
   display: block;
   font: inherit;
-  font-size: 13px;
+  font-size: var(--fs-md);
   color: var(--ink2);
   background: none;
   border: none;
@@ -206,7 +206,7 @@ ul {
 }
 .error {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   color: var(--error-ink);
   background: var(--error-bg);
   border-radius: 4px;

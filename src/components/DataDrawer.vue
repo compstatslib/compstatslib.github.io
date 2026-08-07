@@ -160,14 +160,14 @@ function askRemove(id: string): void {
   align-content: start;
 }
 h2 {
-  font-size: 15px;
+  font-size: var(--fs-lg);
   margin: 0;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--ink2);
 }
 h3 {
-  font-size: 12px;
+  font-size: var(--fs-sm);
   margin: 8px 0 0;
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -188,7 +188,7 @@ ul {
 }
 .name {
   font: inherit;
-  font-size: 14px;
+  font-size: var(--fs-base);
   border: none;
   background: none;
   color: var(--ink);
@@ -199,7 +199,7 @@ ul {
 }
 .rename {
   font: inherit;
-  font-size: 14px;
+  font-size: var(--fs-base);
   width: 100%;
   border: 1px solid var(--line);
   border-radius: 4px;
@@ -207,7 +207,7 @@ ul {
 }
 .meta {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--fs-xs);
   color: var(--ink2);
   border: none;
   background: none;
@@ -226,7 +226,7 @@ ul {
 }
 .preview-scroll table {
   border-collapse: collapse;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-family: var(--font-mono);
 }
 .preview-scroll th,
@@ -245,7 +245,7 @@ ul {
   border: none;
   background: none;
   color: var(--ink2);
-  font-size: 12px;
+  font-size: var(--fs-sm);
   cursor: pointer;
   padding: 2px 6px;
   border-radius: 4px;
@@ -256,13 +256,13 @@ ul {
   color: var(--error-ink);
 }
 .empty {
-  font-size: 13px;
+  font-size: var(--fs-md);
   color: var(--ink2);
   margin: 0;
 }
 .import-button {
   display: block;
-  font-size: 14px;
+  font-size: var(--fs-base);
   border: 1px dashed var(--line);
   border-radius: 6px;
   padding: 8px 10px;
@@ -279,7 +279,7 @@ ul {
 }
 .demo {
   font: inherit;
-  font-size: 13px;
+  font-size: var(--fs-md);
   border: none;
   background: none;
   color: var(--ink2);
@@ -291,7 +291,7 @@ ul {
   color: var(--accent);
 }
 .honesty {
-  font-size: 12px;
+  font-size: var(--fs-sm);
   color: var(--ink2);
   border-top: 1px solid var(--line-soft);
   padding-top: 10px;
