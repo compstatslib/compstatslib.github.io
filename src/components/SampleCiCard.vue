@@ -14,6 +14,11 @@ import {
   sanitizeSampleCiOptions,
   type SampleCiCellOptions,
 } from "../tools/sampleCi";
+import {
+  POPULATION_CHOICES,
+  populationDraws,
+  type PopulationId,
+} from "../tools/populations";
 
 const props = defineProps<{
   saved: Partial<SampleCiCellOptions>;
@@ -41,11 +46,12 @@ function draw() {
   if (canvas === null) return;
   canvas.width = canvas.clientWidth || 640;
   canvas.height = props.height ?? 420;
-  const { numSamples, sampleSize, seed } = card.options.value;
+  const { population, numSamples, sampleSize, seed } = card.options.value;
   try {
     simulation.value = plotSampleCi(canvas, {
       numSamples,
       sampleSize,
+      distribution: populationDraws(population),
       rng: seededRng(seed),
     });
     error.value = null;
@@ -59,11 +65,28 @@ watch(card.options, draw);
 watch(() => props.height, draw);
 
 const entry = (event: Event): number => Number((event.target as HTMLInputElement).value);
+const picked = (event: Event): string =>
+  (event.target as HTMLSelectElement).value;
 </script>
 
 <template>
   <section class="sampleci-card" :class="layout ?? 'stacked'">
     <div class="controls">
+      <label>
+        population
+        <select
+          :value="card.options.value.population"
+          @change="card.set({ population: picked($event) as PopulationId })"
+        >
+          <option
+            v-for="choice in POPULATION_CHOICES"
+            :key="choice.id"
+            :value="choice.id"
+          >
+            {{ choice.label }}
+          </option>
+        </select>
+      </label>
       <label>
         samples
         <input
@@ -116,6 +139,13 @@ const entry = (event: Event): number => Number((event.target as HTMLInputElement
   border-radius: 4px;
   padding: 3px 6px;
   font-size: var(--fs-md);
+}
+.controls select {
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 3px 6px;
+  font-size: var(--fs-md);
+  background: var(--surface);
 }
 .action {
   border: 1px solid var(--line);

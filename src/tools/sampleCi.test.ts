@@ -6,13 +6,44 @@ import {
   sampleCiMisses,
   sanitizeSampleCiOptions,
 } from "./sampleCi";
+import type { PopulationId } from "./populations";
 
 test("defaults are the library's, with the given seed", () => {
   expect(defaultSampleCiOptions(7)).toEqual({
+    population: "normal",
     numSamples: 100,
     sampleSize: 100,
     seed: 7,
   });
+});
+
+test("sanitize keeps a listed population", () => {
+  expect(
+    sanitizeSampleCiOptions({ population: "heavyTail", seed: 1 }).population,
+  ).toBe("heavyTail");
+});
+
+test("sanitize snaps an unlisted population to the normal one", () => {
+  expect(
+    sanitizeSampleCiOptions({
+      population: "gamma" as unknown as PopulationId,
+      seed: 1,
+    }).population,
+  ).toBe("normal");
+});
+
+/**
+ * A cell saved before this field carries no `population` at all. The card
+ * that wrote it never set the library's `distribution`, so the library drew
+ * a standard normal — which is what `normal` names. Unlike the sampling
+ * tool's own missing field, this one needs no special case: the default is
+ * already the population the old cell drew.
+ */
+test("a cell saved before the field reads as the normal population it drew", () => {
+  expect(
+    sanitizeSampleCiOptions({ numSamples: 100, sampleSize: 100, seed: 1 })
+      .population,
+  ).toBe("normal");
 });
 
 test("an omitted seed is drawn fresh, as a whole number", () => {
@@ -24,13 +55,23 @@ test("an omitted seed is drawn fresh, as a whole number", () => {
 test("sanitize keeps sensible values, flooring the seed", () => {
   expect(
     sanitizeSampleCiOptions({ numSamples: 50, sampleSize: 25, seed: 3.7 }),
-  ).toEqual({ numSamples: 50, sampleSize: 25, seed: 3 });
+  ).toEqual({
+    population: "normal",
+    numSamples: 50,
+    sampleSize: 25,
+    seed: 3,
+  });
 });
 
 test("sanitize clamps the sizes into range as whole numbers", () => {
   expect(
     sanitizeSampleCiOptions({ numSamples: 0, sampleSize: 1e9, seed: 1 }),
-  ).toEqual({ numSamples: 10, sampleSize: 1000, seed: 1 });
+  ).toEqual({
+    population: "normal",
+    numSamples: 10,
+    sampleSize: 1000,
+    seed: 1,
+  });
 });
 
 test("sanitize replaces a missing or broken seed with a fresh one", () => {

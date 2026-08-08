@@ -1,11 +1,18 @@
 import type { SampleCiSimulation } from "@compstats/core";
+import { isPopulationId, type PopulationId } from "./populations";
 
 /**
- * The CI-coverage cell (PLAN-001 Phase 6). One `plotSampleCi` call draws one
- * whole simulation, so a stored seed makes the cell's picture reproducible on
- * resume; a Resample control just patches in a fresh seed.
+ * The CI-coverage cell (PLAN-001 Phase 6, widened by PLAN-005). One
+ * `plotSampleCi` call draws one whole simulation, so a stored seed makes the
+ * cell's picture reproducible on resume; a Resample control just patches in a
+ * fresh seed.
  */
 export interface SampleCiCellOptions {
+  /**
+   * Which shape the simulated population takes. The sampling tool offers the
+   * same eight, so a student can ask both tools about one shape.
+   */
+  readonly population: PopulationId;
   readonly numSamples: number;
   readonly sampleSize: number;
   readonly seed: number;
@@ -22,13 +29,23 @@ export function newSampleCiSeed(): number {
 }
 
 export function defaultSampleCiOptions(seed?: number): SampleCiCellOptions {
-  return { numSamples: 100, sampleSize: 100, seed: seed ?? newSampleCiSeed() };
+  return {
+    population: "normal",
+    numSamples: 100,
+    sampleSize: 100,
+    seed: seed ?? newSampleCiSeed(),
+  };
 }
 
 /**
- * Repair saved options: sizes clamp into the card's ranges as whole numbers,
- * a broken size falls back to its default, and a broken seed is drawn fresh
- * (the picture cannot be reproduced anyway without one).
+ * Repair saved options: the population must be one of the listed shapes,
+ * sizes clamp into the card's ranges as whole numbers, a broken size falls
+ * back to its default, and a broken seed is drawn fresh (the picture cannot
+ * be reproduced anyway without one).
+ *
+ * A cell saved before the population field carries none. It needs no special
+ * case: the card that wrote it never set the library's `distribution`, so the
+ * library drew a standard normal, which is what the default names.
  */
 export function sanitizeSampleCiOptions(
   saved: Partial<SampleCiCellOptions>,
@@ -47,7 +64,14 @@ export function sanitizeSampleCiOptions(
       ? Math.floor(saved.seed)
       : newSampleCiSeed();
 
-  return { numSamples: size("numSamples"), sampleSize: size("sampleSize"), seed };
+  return {
+    population: isPopulationId(saved.population)
+      ? saved.population
+      : defaults.population,
+    numSamples: size("numSamples"),
+    sampleSize: size("sampleSize"),
+    seed,
+  };
 }
 
 /** How many intervals missed the population mean, per confidence level. */

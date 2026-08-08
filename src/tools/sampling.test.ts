@@ -1,7 +1,6 @@
 import { expect, test } from "bun:test";
 import { drawSamples, quantile, sd, seededRng } from "@compstats/core";
 import {
-  POPULATION_CHOICES,
   REPS_CHOICES,
   SAMPLE_SIZE_CHOICES,
   STATISTIC_CHOICES,
@@ -9,9 +8,9 @@ import {
   samplingPopulation,
   samplingStatistic,
   sanitizeSamplingOptions,
-  type PopulationId,
   type StatisticId,
 } from "./sampling";
+import { POPULATION_CHOICES, type PopulationId } from "./populations";
 
 test("defaults are a normal population, the mean, and the library's sizes", () => {
   expect(defaultSamplingOptions()).toEqual({
@@ -27,21 +26,8 @@ test("the choice lists mirror the upstream gadget's selects", () => {
   expect(REPS_CHOICES).toEqual([1, 5, 10, 50, 100]);
 });
 
-test("the population list holds eight shapes, in teaching order", () => {
-  expect(POPULATION_CHOICES.map((choice) => choice.id)).toEqual([
-    "normal",
-    "rightSkew",
-    "leftSkew",
-    "bimodal",
-    "multimodal",
-    "uniform",
-    "heavyTail",
-    "ratings",
-  ]);
-  for (const choice of POPULATION_CHOICES) {
-    expect(choice.label.length).toBeGreaterThan(0);
-  }
-});
+// The population list itself is checked in `populations.test.ts`, which owns
+// it. This file checks only what the sampling tool adds: a window per shape.
 
 test("the statistic list holds two of location and two of spread", () => {
   expect(STATISTIC_CHOICES.map((choice) => choice.id)).toEqual([
