@@ -203,7 +203,7 @@ const tTest = simulation(
 const sampling = simulation(
   "sampling",
   "Sampling distribution",
-  "Draw repeated samples and watch their means pile up.",
+  "Draw repeated samples from any population and watch a statistic pile up.",
   defaultSamplingOptions,
   (saved) => sanitizeSamplingOptions(saved as Partial<SamplingCellOptions>),
 );
