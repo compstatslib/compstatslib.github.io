@@ -6,15 +6,23 @@
 // a reload resumes the history, and the next press draws fresh samples.
 // Draws are explicit (no options watcher): a press already painted its
 // picture, and repainting on the state patch would blank the sample panel.
-import { onMounted, ref, watch } from "vue";
-import { plotSampling } from "@compstats/core";
+// PLAN-004 adds the population and statistic selects. A change of either one
+// empties the pile: a pile that mixes two populations, or two statistics,
+// means nothing, and the frozen window would belong to the old population.
+import { computed, onMounted, ref, watch } from "vue";
+import { plotSampling, type SamplingState } from "@compstats/core";
 import { createSimCard } from "../tools/simCard";
 import {
+  POPULATION_CHOICES,
   REPS_CHOICES,
   SAMPLE_SIZE_CHOICES,
+  STATISTIC_CHOICES,
   samplingPopulation,
+  samplingStatistic,
   sanitizeSamplingOptions,
+  type PopulationId,
   type SamplingCellOptions,
+  type StatisticId,
 } from "../tools/sampling";
 
 const props = defineProps<{
@@ -40,13 +48,42 @@ function sized(): HTMLCanvasElement | null {
   return canvas;
 }
 
+/** How the readout counts the pile: "sample medians". */
+const counted = computed(
+  () =>
+    STATISTIC_CHOICES.find(
+      (choice) => choice.id === card.options.value.statistic,
+    )?.counted ?? "statistics",
+);
+
+/**
+ * The state the next draw starts from.
+ *
+ * A cell with no pile yet still passes a state, because that is where the
+ * library reads the window of all three panels. Each population carries the
+ * window that shows it best (PLAN-004), and the range of the values would
+ * squeeze a long-tailed shape into a corner.
+ */
+function startingState(): SamplingState {
+  const { population, state } = card.options.value;
+  if (state !== undefined) {
+    return state;
+  }
+  const { window } = samplingPopulation(population);
+  return { xMin: window.min, xMax: window.max, sampleTheta: [] };
+}
+
 /** Repaint population and history without drawing new samples. */
 function repaint() {
   const canvas = sized();
   if (canvas === null) return;
-  const { sampleSize, state } = card.options.value;
+  const { population, sampleSize } = card.options.value;
   try {
-    plotSampling(canvas, samplingPopulation(), { sampleSize, reps: 0, state });
+    plotSampling(canvas, samplingPopulation(population).values, {
+      sampleSize,
+      reps: 0,
+      state: startingState(),
+    });
     error.value = null;
   } catch (cause) {
     error.value = cause instanceof Error ? cause.message : String(cause);
@@ -56,12 +93,13 @@ function repaint() {
 async function sample() {
   const canvas = sized();
   if (canvas === null) return;
-  const { sampleSize, reps, state } = card.options.value;
+  const { population, statistic, sampleSize, reps } = card.options.value;
   try {
-    const result = plotSampling(canvas, samplingPopulation(), {
+    const result = plotSampling(canvas, samplingPopulation(population).values, {
       sampleSize,
       reps,
-      state,
+      theta: samplingStatistic(statistic),
+      state: startingState(),
     });
     collected.value = result.state.sampleTheta.length;
     error.value = null;
@@ -77,16 +115,55 @@ async function reset() {
   repaint();
 }
 
+/** Change the population or the statistic, and empty the pile with it. */
+async function choose(patch: Partial<SamplingCellOptions>) {
+  await card.set({ ...patch, state: undefined });
+  collected.value = 0;
+  repaint();
+}
+
 onMounted(repaint);
 watch(() => props.height, repaint);
 
 const selection = (event: Event): number =>
   Number((event.target as HTMLSelectElement).value);
+const picked = (event: Event): string =>
+  (event.target as HTMLSelectElement).value;
 </script>
 
 <template>
   <section class="sampling-card" :class="layout ?? 'stacked'">
     <div class="controls">
+      <label>
+        population
+        <select
+          :value="card.options.value.population"
+          @change="choose({ population: picked($event) as PopulationId })"
+        >
+          <option
+            v-for="choice in POPULATION_CHOICES"
+            :key="choice.id"
+            :value="choice.id"
+          >
+            {{ choice.label }}
+          </option>
+        </select>
+      </label>
+      <label>
+        statistic
+        <select
+          :value="card.options.value.statistic"
+          @change="choose({ statistic: picked($event) as StatisticId })"
+        >
+          <option
+            v-for="choice in STATISTIC_CHOICES"
+            :key="choice.id"
+            :value="choice.id"
+          >
+            {{ choice.label }}
+          </option>
+        </select>
+      </label>
       <label>
         sample size
         <select
@@ -111,7 +188,7 @@ const selection = (event: Event): number =>
       </label>
       <button class="action" @click="sample">Sample</button>
       <button class="action" @click="reset">Reset</button>
-      <span class="readout">statistics collected: {{ collected }}</span>
+      <span class="readout">{{ counted }} collected: {{ collected }}</span>
     </div>
     <canvas ref="surface" class="surface"></canvas>
     <p v-if="error" class="error">{{ error }}</p>
