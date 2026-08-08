@@ -4,7 +4,6 @@ import {
   canPlotPca,
   defaultPcaOptions,
   pcaColumns,
-  pcaPoints,
   pcaWindow,
   sanitizePcaOptions,
 } from "./pca";
@@ -30,55 +29,80 @@ describe("pcaColumns and canPlotPca", () => {
 });
 
 describe("defaultPcaOptions", () => {
-  test("takes the first two numeric columns as x and y", () => {
-    expect(defaultPcaOptions(FRAME)).toEqual({ x: "mpg", y: "hp" });
+  test("starts as an empty sketch (Q18: a load fills the points later)", () => {
+    expect(defaultPcaOptions()).toEqual({ points: [] });
   });
 });
 
 describe("sanitizePcaOptions", () => {
-  test("keeps a valid mapping and the meancenter flag", () => {
+  test("keeps clicked points", () => {
     expect(
-      sanitizePcaOptions(FRAME, { x: "wt", y: "mpg", meancenter: false }),
-    ).toEqual({ x: "wt", y: "mpg", meancenter: false });
-  });
-
-  test("repairs an unknown or non-numeric column to the first free one", () => {
-    expect(sanitizePcaOptions(FRAME, { x: "gone", y: "hp" })).toEqual({
-      x: "mpg",
-      y: "hp",
-    });
-    expect(sanitizePcaOptions(FRAME, { x: "name", y: "name" })).toEqual({
-      x: "mpg",
-      y: "hp",
-    });
-  });
-
-  test("breaks up duplicate roles, keeping the first claim", () => {
-    // Picking a taken column in the UI therefore swaps, as the 3D cards do.
-    expect(sanitizePcaOptions(FRAME, { x: "hp", y: "hp" })).toEqual({
-      x: "hp",
-      y: "mpg",
+      sanitizePcaOptions({
+        points: [
+          { x: -12.5, y: 40 },
+          { x: 3, y: 4 },
+        ],
+      }),
+    ).toEqual({
+      points: [
+        { x: -12.5, y: 40 },
+        { x: 3, y: 4 },
+      ],
     });
   });
 
-  test("keeps meancenter only as a boolean", () => {
-    const repaired = sanitizePcaOptions(FRAME, {
-      x: "mpg",
-      y: "hp",
-      meancenter: "yes" as unknown as boolean,
+  test("keeps a loaded cell's origin record", () => {
+    expect(
+      sanitizePcaOptions({
+        points: [{ x: 1, y: 2 }],
+        origin: { dataset: "Cars", x: "mpg", y: "wt", edited: 2 },
+      }),
+    ).toEqual({
+      points: [{ x: 1, y: 2 }],
+      origin: { dataset: "Cars", x: "mpg", y: "wt", edited: 2 },
     });
+  });
+
+  test("drops malformed points, a malformed origin, and stray fields", () => {
+    expect(
+      sanitizePcaOptions({
+        points: [
+          { x: 1, y: 2, id: 7 } as unknown as { x: number; y: number },
+          { x: Number.NaN, y: 2 },
+          "click" as unknown as { x: number; y: number },
+          { x: 5, y: 6 },
+        ],
+        origin: { dataset: "Cars" } as never,
+      }),
+    ).toEqual({ points: [{ x: 1, y: 2 }, { x: 5, y: 6 }] });
+  });
+
+  test("strips the retired source fields of a pre-Q18 sketch save", () => {
+    expect(
+      sanitizePcaOptions({
+        source: "sketch",
+        points: [{ x: 1, y: 2 }],
+        x: "mpg",
+        y: "hp",
+      } as never),
+    ).toEqual({ points: [{ x: 1, y: 2 }] });
+  });
+
+  // The arrows now always sit on the data center, as PCA defines them, so a
+  // save from the version that offered the choice loses the flag.
+  test("drops the retired meancenter flag", () => {
+    const repaired = sanitizePcaOptions({
+      points: [{ x: 1, y: 2 }],
+      meancenter: false,
+    } as never);
     expect("meancenter" in repaired).toBe(false);
   });
-});
 
-describe("pcaPoints", () => {
-  test("zips the two chosen columns into points, row by row", () => {
-    expect(pcaPoints(FRAME, { x: "mpg", y: "wt" })).toEqual([
-      { x: 21, y: 2.62 },
-      { x: 22.8, y: 2.32 },
-      { x: 18.7, y: 3.44 },
-      { x: 14.3, y: 3.57 },
-    ]);
+  test("falls back to the empty sketch for garbage", () => {
+    expect(sanitizePcaOptions({} as never)).toEqual({ points: [] });
+    expect(sanitizePcaOptions({ points: "junk" } as never)).toEqual({
+      points: [],
+    });
   });
 });
 

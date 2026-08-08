@@ -2,6 +2,8 @@ import { expect, test } from "bun:test";
 import {
   defaultSampleCiOptions,
   newSampleCiSeed,
+  sampleCiMissLines,
+  sampleCiMisses,
   sanitizeSampleCiOptions,
 } from "./sampleCi";
 
@@ -39,4 +41,54 @@ test("sanitize replaces a missing or broken seed with a fresh one", () => {
 
 test("newSampleCiSeed returns a fresh whole number", () => {
   expect(Number.isInteger(newSampleCiSeed())).toBe(true);
+});
+
+// --- the coverage readout ---------------------------------------------
+
+const simulation = (
+  rows: readonly { ci95: [number, number]; ci99: [number, number] }[],
+) => ({
+  populationMean: 0,
+  populationSd: 1,
+  intervals: rows.map(({ ci95, ci99 }) => ({
+    mean: 0,
+    sd: 1,
+    standardError: 0.1,
+    ci95: { low: ci95[0], high: ci95[1] },
+    ci99: { low: ci99[0], high: ci99[1] },
+    excludesPopulationMean: false,
+  })),
+});
+
+test("misses are counted per confidence level", () => {
+  const counts = sampleCiMisses(
+    simulation([
+      { ci95: [-1, 1], ci99: [-2, 2] }, // covers at both levels
+      { ci95: [0.5, 1.5], ci99: [-0.5, 2.5] }, // misses at 95% only
+      { ci95: [1, 2], ci99: [0.5, 2.5] }, // misses at both levels
+      { ci95: [-2, -1], ci99: [-2.5, -0.5] }, // misses low at both
+    ]),
+  );
+  expect(counts).toEqual({ total: 4, at95: 3, at99: 2 });
+});
+
+test("an interval with no spread (NaN) counts as covering, as in R", () => {
+  const counts = sampleCiMisses(
+    simulation([{ ci95: [NaN, NaN], ci99: [NaN, NaN] }]),
+  );
+  expect(counts).toEqual({ total: 1, at95: 0, at99: 0 });
+});
+
+test("the readout names both levels with their alphas", () => {
+  expect(
+    sampleCiMissLines(
+      simulation([
+        { ci95: [-1, 1], ci99: [-2, 2] },
+        { ci95: [0.5, 1.5], ci99: [1, 2] },
+      ]),
+    ),
+  ).toEqual([
+    "1 of 2 intervals miss the population mean at 95% confidence (α=0.05).",
+    "1 of 2 intervals miss the population mean at 99% confidence (α=0.01).",
+  ]);
 });

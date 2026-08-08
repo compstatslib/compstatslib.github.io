@@ -54,8 +54,8 @@ function pickFile(event: Event): void {
 
 <template>
   <div class="projects">
-    <button class="trigger" title="Switch or manage projects" @click="menuOpen = !menuOpen">
-      Projects ▾
+    <button class="trigger" title="Switch or manage notebooks" @click="menuOpen = !menuOpen">
+      Notebooks ▾
     </button>
     <div v-if="menuOpen" class="backdrop" @click="menuOpen = false" />
     <div v-if="menuOpen" class="panel">
@@ -74,8 +74,8 @@ function pickFile(event: Event): void {
             :class="{ confirming: confirmingId === project.id }"
             :title="
               confirmingId === project.id
-                ? 'Click again to delete this project and its datasets'
-                : 'Delete project'
+                ? 'Click again to delete this notebook and its datasets'
+                : 'Delete notebook'
             "
             @click="askRemove(project.id)"
             @blur="confirmingId = null"
@@ -84,9 +84,9 @@ function pickFile(event: Event): void {
           </button>
         </li>
       </ul>
-      <button class="action" @click="create">+ New project</button>
+      <button class="action" @click="create">+ New notebook</button>
       <label class="action">
-        Import project file…
+        Import notebook file…
         <input type="file" accept=".json,application/json" @change="pickFile" />
       </label>
       <p v-if="importError" class="error">{{ importError }}</p>
@@ -100,7 +100,7 @@ function pickFile(event: Event): void {
 }
 .trigger {
   font: inherit;
-  font-size: 13px;
+  font-size: var(--fs-md);
   color: var(--ink2);
   background: none;
   border: 1px solid var(--line);
@@ -146,7 +146,7 @@ ul {
 }
 .name {
   font: inherit;
-  font-size: 14px;
+  font-size: var(--fs-base);
   flex: 1;
   text-align: left;
   border: none;
@@ -165,7 +165,7 @@ ul {
 }
 .open-tag {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--fs-cap);
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--accent);
@@ -175,7 +175,7 @@ ul {
   border: none;
   background: none;
   color: var(--ink2);
-  font-size: 12px;
+  font-size: var(--fs-sm);
   cursor: pointer;
   padding: 2px 6px;
   border-radius: 4px;
@@ -188,7 +188,7 @@ ul {
 .action {
   display: block;
   font: inherit;
-  font-size: 13px;
+  font-size: var(--fs-md);
   color: var(--ink2);
   background: none;
   border: none;
@@ -206,7 +206,7 @@ ul {
 }
 .error {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   color: var(--error-ink);
   background: var(--error-bg);
   border-radius: 4px;

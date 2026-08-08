@@ -31,13 +31,13 @@ const emit = defineEmits<{ up: []; down: []; remove: [] }>();
   border: none;
   background: none;
   color: var(--ink2);
-  font-size: 13px;
+  font-size: var(--fs-md);
   cursor: pointer;
   padding: 4px 6px;
   border-radius: 4px;
 }
 .arrow {
-  font-size: 10px;
+  font-size: var(--fs-cap);
 }
 .ghost:disabled {
   opacity: 0.3;

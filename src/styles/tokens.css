@@ -17,6 +17,18 @@
   --scene-bg: #eef3f6;
   --font-ui: "Avenir Next", Avenir, "Segoe UI", system-ui, sans-serif;
   --font-mono: "SF Mono", "Cascadia Code", ui-monospace, Menlo, monospace;
+
+  /* The type scale. Before this, every component hardcoded its own px
+     sizes, which had drifted small (12–14px against a 16px body). The
+     components now name a step, so the whole app resizes from here. */
+  --fs-cap: 11px; /* mono captions in small caps */
+  --fs-xs: 12.5px; /* dimensions, tags, fine print */
+  --fs-sm: 13.5px; /* secondary chrome */
+  --fs-md: 15px; /* buttons, selects, readouts */
+  --fs-base: 16px; /* labels and body copy */
+  --fs-lg: 17px; /* card and section headings */
+  --fs-xl: 20px; /* dialog titles */
+  --fs-brand: 24px; /* the wordmark in the topbar */
 }
 
 * {

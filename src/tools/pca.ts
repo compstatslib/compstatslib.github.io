@@ -1,18 +1,26 @@
 import { numericColumns } from "@compstats/core";
 import type { DataFrame, Point } from "@compstats/core";
+import {
+  paddedExtent,
+  sanitizeOrigin,
+  sanitizePoints,
+  type PointsOrigin,
+} from "./points";
 
 /**
- * The PCA options an analysis cell persists: the two columns and the arrow
- * anchor. The window is derived from the data at draw time (`pcaWindow`), so
- * it never belongs in storage.
+ * The PCA options an analysis cell persists (PLAN-003 Q18): one set of
+ * points, however they got there. A click adds one; a data load replaces
+ * them all and leaves an origin record behind (`PointsOrigin`) — the
+ * provenance a report prints, not a live binding. Column names never
+ * persist here.
  */
 export interface PcaCellOptions {
-  readonly x: string;
-  readonly y: string;
-  readonly meancenter?: boolean;
+  readonly points: readonly Point[];
+  /** Present only after a data load (Q18b). */
+  readonly origin?: PointsOrigin;
 }
 
-/** Columns either axis can take: the numeric ones, in frame order. */
+/** Columns either axis can take at load time: the numeric ones, in frame order. */
 export function pcaColumns(frame: DataFrame): string[] {
   return numericColumns(frame);
 }
@@ -21,50 +29,25 @@ export function canPlotPca(frame: DataFrame): boolean {
   return numericColumns(frame).length >= 2;
 }
 
-/** The first two numeric columns as x and y. */
-export function defaultPcaOptions(frame: DataFrame): PcaCellOptions {
-  const [x, y] = numericColumns(frame);
-  return { x, y };
+/** Every fresh cell is an empty sketch; a load fills the points later (Q18). */
+export function defaultPcaOptions(): PcaCellOptions {
+  return { points: [] };
 }
 
 /**
- * Repair saved options against the dataset they now face: each axis must
- * name a numeric column, and the two must differ — a column against itself
- * has nothing for a second component to say. An invalid or taken column
- * falls to the first free numeric one, so picking a taken column in the UI
- * swaps, as the 3D cards do.
+ * Repair saved options: keep the points that are real coordinate pairs and
+ * keep a complete origin record. Fields no longer read drop out here — the
+ * pre-Q18 source fields (`source`, `x`, `y`) and `meancenter`, the arrow
+ * anchor the card no longer offers. A data-side save is materialized before
+ * it reaches this (`migratedImportOptions`).
  */
 export function sanitizePcaOptions(
-  frame: DataFrame,
   saved: Partial<PcaCellOptions>,
 ): PcaCellOptions {
-  const columns = numericColumns(frame);
-  const taken = new Set<string>();
-  const role = (column: string | undefined): string => {
-    const valid =
-      column !== undefined && columns.includes(column) && !taken.has(column);
-    const chosen = valid ? column : columns.find((name) => !taken.has(name))!;
-    taken.add(chosen);
-    return chosen;
-  };
-
   return {
-    x: role(saved.x),
-    y: role(saved.y),
-    ...(typeof saved.meancenter === "boolean" && {
-      meancenter: saved.meancenter,
-    }),
+    points: sanitizePoints(saved.points),
+    ...sanitizeOrigin(saved.origin),
   };
-}
-
-/** The two chosen columns zipped into the points `plotPca` takes. */
-export function pcaPoints(
-  frame: DataFrame,
-  options: Pick<PcaCellOptions, "x" | "y">,
-): Point[] {
-  const xs = frame[options.x] as readonly number[];
-  const ys = frame[options.y] as readonly number[];
-  return xs.map((x, row) => ({ x, y: ys[row] as number }));
 }
 
 /** The library's own default window, for data with nothing finite in it. */
@@ -85,21 +68,7 @@ export function pcaWindow(points: readonly Point[]): {
   ylim: readonly [number, number];
 } {
   return {
-    xlim: paddedExtent(points.map((point) => point.x)),
-    ylim: paddedExtent(points.map((point) => point.y)),
+    xlim: paddedExtent(points.map((point) => point.x), FALLBACK_LIMITS),
+    ylim: paddedExtent(points.map((point) => point.y), FALLBACK_LIMITS),
   };
-}
-
-function paddedExtent(values: readonly number[]): readonly [number, number] {
-  const finite = values.filter(Number.isFinite);
-  if (finite.length === 0) {
-    return FALLBACK_LIMITS;
-  }
-  const min = Math.min(...finite);
-  const max = Math.max(...finite);
-  if (min === max) {
-    return [min - 1, max + 1];
-  }
-  const pad = 0.04 * (max - min);
-  return [min - pad, max + pad];
 }

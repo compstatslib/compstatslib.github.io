@@ -18,6 +18,8 @@ const props = defineProps<{
   frame: DataFrame;
   saved: Partial<Moderation3dOptions>;
   height?: number;
+  /** Workbench focus view (PLAN-003 Q5): controls beside the plot. */
+  layout?: "stacked" | "beside";
 }>();
 const emit = defineEmits<{ change: [options: Moderation3dOptions] }>();
 
@@ -77,7 +79,7 @@ const checked = (event: Event): boolean => (event.target as HTMLInputElement).ch
 </script>
 
 <template>
-  <section class="moderation3d-card">
+  <section class="moderation3d-card" :class="layout ?? 'stacked'">
     <p v-if="!card.canPlot.value" class="error">
       This dataset needs at least three numeric columns for a moderation
       surface.
@@ -160,7 +162,7 @@ const checked = (event: Event): boolean => (event.target as HTMLInputElement).ch
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 14px;
+  font-size: var(--fs-base);
 }
 .controls input[type="range"] {
   width: 90px;
@@ -172,15 +174,41 @@ const checked = (event: Event): boolean => (event.target as HTMLInputElement).ch
   overflow: hidden;
 }
 .note {
-  font-size: 13px;
+  font-size: var(--fs-md);
   color: #5d6670;
 }
 .error {
-  font-size: 14px;
+  font-size: var(--fs-base);
   color: #b04a2f;
   background: #fdf3f0;
   border: 1px solid #e8bcae;
   border-radius: 6px;
   padding: 10px 12px;
+}
+/* The workbench focus view (PLAN-003 Q5): plot left, controls in a
+   right-hand column, notes under the plot. Same markup as stacked. */
+.beside {
+  display: grid;
+  grid-template-areas:
+    "plot controls"
+    "foot controls";
+  grid-template-columns: minmax(0, 1fr) 240px;
+  grid-template-rows: auto auto;
+  align-items: start;
+  column-gap: 16px;
+}
+.beside .controls {
+  grid-area: controls;
+  flex-direction: column;
+  align-items: stretch;
+  margin-bottom: 0;
+}
+.beside .surface {
+  grid-area: plot;
+}
+.beside .note,
+.beside .error {
+  grid-area: foot;
+  margin-top: 8px;
 }
 </style>

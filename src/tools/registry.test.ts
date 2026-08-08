@@ -1,6 +1,12 @@
 import { expect, test } from "bun:test";
 import type { DataFrame } from "@compstats/core";
-import { getTool, normalizeToolId, toolList } from "./registry";
+import {
+  galleryGroups,
+  getTool,
+  normalizeToolId,
+  resolveToolId,
+  toolList,
+} from "./registry";
 
 const frame: DataFrame = {
   a: [1, 2, 3],
@@ -16,15 +22,13 @@ test("scatter3d is registered with a label and needs a dataset", () => {
   expect(tool.needsDataset).toBe(true);
 });
 
-test("toolList lists every registered tool for the chooser", () => {
+test("toolList lists the nine merged tools for the chooser", () => {
   expect(toolList.map((tool) => tool.id)).toEqual([
     "scatter3d",
     "moderation3d",
     "pca",
     "logit",
     "regression",
-    "pcaSandbox",
-    "logitSandbox",
     "tTest",
     "sampling",
     "sampleCi",
@@ -32,75 +36,65 @@ test("toolList lists every registered tool for the chooser", () => {
   ]);
 });
 
-test("pca is registered and delegates to its helpers", () => {
+test("pca is a merged 2D model and delegates to its helpers", () => {
   const tool = getTool("pca");
   expect(tool.label).toBe("PCA");
-  expect(tool.needsDataset).toBe(true);
+  expect(tool.needsDataset).toBe(false);
+  expect(tool.group).toBe("models2d");
   expect(tool.datasetHint).toBe("needs 2 numeric columns");
   expect(tool.canUse(frame)).toBe(true);
   expect(tool.canUse({ a: [1], group: ["x"] })).toBe(false);
-  expect(tool.defaultOptions(frame)).toEqual({ x: "a", y: "b" });
-  expect(tool.sanitize(frame, { x: "gone", y: "c" })).toEqual({ x: "a", y: "c" });
-  expect(normalizeToolId("pca")).toBe("pca");
+  // Q18: every fresh 2D cell is an empty sketch — the frame changes nothing.
+  expect(tool.defaultOptions(undefined)).toEqual({ points: [] });
+  expect(tool.defaultOptions(frame)).toEqual({ points: [] });
+  expect(
+    tool.sanitize(frame, {
+      points: [{ x: 1, y: 2 }],
+      origin: { dataset: "d", x: "a", y: "b", edited: 1 },
+    } as never),
+  ).toEqual({
+    points: [{ x: 1, y: 2 }],
+    origin: { dataset: "d", x: "a", y: "b", edited: 1 },
+  });
 });
 
-test("logit is registered and delegates to its helpers", () => {
+test("logit is a merged 2D model and delegates to its helpers", () => {
   const withBinary: DataFrame = { ...frame, am: [0, 1, 1] };
   const tool = getTool("logit");
   expect(tool.label).toBe("Logistic regression");
-  expect(tool.needsDataset).toBe(true);
-  expect(tool.datasetHint).toBe("needs a 0/1 column and a numeric predictor");
+  expect(tool.needsDataset).toBe(false);
+  expect(tool.group).toBe("models2d");
+  expect(tool.datasetHint).toBe("needs a binary outcome and a continuous predictor");
   expect(tool.canUse(withBinary)).toBe(true);
   // No column of only 0s and 1s: nothing can be the outcome.
   expect(tool.canUse(frame)).toBe(false);
-  expect(tool.defaultOptions(withBinary)).toEqual({ x: "a", y: "am" });
-  expect(tool.sanitize(withBinary, { x: "gone", y: "am" })).toEqual({
-    x: "a",
-    y: "am",
-  });
-  expect(normalizeToolId("logit")).toBe("logit");
+  expect(tool.defaultOptions(withBinary)).toEqual({ points: [] });
+  // The 0/1 filter holds through the registry adapter.
+  expect(
+    tool.sanitize(withBinary, {
+      points: [
+        { x: 1, y: 0 },
+        { x: 2, y: 0.4 },
+      ],
+    } as never),
+  ).toEqual({ points: [{ x: 1, y: 0 }] });
 });
 
-test("regression is the dataset-free sandbox", () => {
+test("regression is a merged 2D model with a sketch default", () => {
   const tool = getTool("regression");
-  expect(tool.label).toBe("Regression sandbox");
+  expect(tool.label).toBe("Regression");
   expect(tool.needsDataset).toBe(false);
+  expect(tool.group).toBe("models2d");
+  expect(tool.datasetHint).toBe("needs 2 numeric columns");
   expect(tool.canUse(frame)).toBe(true);
-  expect(tool.defaultOptions(undefined)).toEqual({ points: [] });
-  expect(
-    tool.sanitize(undefined, { points: [{ x: 1, y: 2 }], regression: false }),
-  ).toEqual({ points: [{ x: 1, y: 2 }], regression: false });
-  expect(normalizeToolId("regression")).toBe("regression");
-});
-
-test("pcaSandbox is the dataset-free PCA sandbox", () => {
-  const tool = getTool("pcaSandbox");
-  expect(tool.label).toBe("PCA sandbox");
-  expect(tool.needsDataset).toBe(false);
-  expect(tool.canUse(frame)).toBe(true);
-  expect(tool.defaultOptions(undefined)).toEqual({ points: [] });
-  expect(
-    tool.sanitize(undefined, { points: [{ x: -3, y: 40 }], meancenter: false }),
-  ).toEqual({ points: [{ x: -3, y: 40 }], meancenter: false });
-  expect(normalizeToolId("pcaSandbox")).toBe("pcaSandbox");
-});
-
-test("logitSandbox is the dataset-free logit sandbox", () => {
-  const tool = getTool("logitSandbox");
-  expect(tool.label).toBe("Logit sandbox");
-  expect(tool.needsDataset).toBe(false);
-  expect(tool.canUse(frame)).toBe(true);
+  expect(tool.canUse({ a: [1], group: ["x"] })).toBe(false);
   expect(tool.defaultOptions(undefined)).toEqual({ points: [] });
   expect(
     tool.sanitize(undefined, {
-      points: [
-        { x: 12, y: 1 },
-        { x: 8, y: 0.5 },
-      ],
-      legendLoc: "topright",
-    }),
-  ).toEqual({ points: [{ x: 12, y: 1 }], legendLoc: "topright" });
-  expect(normalizeToolId("logitSandbox")).toBe("logitSandbox");
+      points: [{ x: 1, y: 2 }],
+      regression: false,
+    } as never),
+  ).toEqual({ points: [{ x: 1, y: 2 }], regression: false });
 });
 
 test("the simulations need no dataset and work without a frame", () => {
@@ -140,8 +134,10 @@ test("moderation3d is registered and delegates to its helpers", () => {
   });
 });
 
-test("normalizeToolId keeps moderation3d", () => {
-  expect(normalizeToolId("moderation3d")).toBe("moderation3d");
+test("the 3D tools name the demo that seeds their first open", () => {
+  expect(getTool("scatter3d").defaultDemo).toBe("moderation");
+  expect(getTool("moderation3d").defaultDemo).toBe("moderation");
+  expect(getTool("pca").defaultDemo).toBeUndefined();
 });
 
 test("scatter3d canUse requires three numeric columns", () => {
@@ -169,8 +165,56 @@ test("scatter3d sanitize repairs saved options against the frame", () => {
   expect(repaired).toEqual({ x: "a", y: "b", z: "c", color: "group" });
 });
 
+test("resolveToolId knows live ids, retired ids, and nothing else", () => {
+  expect(resolveToolId("pca")).toBe("pca");
+  expect(resolveToolId("pcaSandbox")).toBe("pca");
+  expect(resolveToolId("logitSandbox")).toBe("logit");
+  expect(resolveToolId("no-such-tool")).toBeUndefined();
+  expect(resolveToolId(undefined)).toBeUndefined();
+});
+
+test("normalizeToolId maps retired ids to their merged tool", () => {
+  expect(normalizeToolId("pcaSandbox")).toBe("pca");
+  expect(normalizeToolId("logitSandbox")).toBe("logit");
+});
+
 test("normalizeToolId maps missing or unknown ids to scatter3d", () => {
   expect(normalizeToolId(undefined)).toBe("scatter3d");
   expect(normalizeToolId("no-such-tool")).toBe("scatter3d");
   expect(normalizeToolId("scatter3d")).toBe("scatter3d");
+});
+
+test("every tool carries a group and a one-line blurb for the gallery", () => {
+  for (const tool of toolList) {
+    expect(["simulations", "models2d", "models3d"]).toContain(tool.group);
+    expect(tool.blurb.length).toBeGreaterThan(0);
+  }
+});
+
+test("gallery groups run simulations, then 2D models, then 3D models", () => {
+  expect(galleryGroups.map((group) => group.id)).toEqual([
+    "simulations",
+    "models2d",
+    "models3d",
+  ]);
+  expect(galleryGroups.map((group) => group.tools.map((tool) => tool.id))).toEqual([
+    ["tTest", "sampling", "sampleCi", "matrixInverse"],
+    ["regression", "pca", "logit"],
+    ["scatter3d", "moderation3d"],
+  ]);
+});
+
+test("gallery groups carry their captions and cover every tool once", () => {
+  for (const group of galleryGroups) {
+    expect(group.name.length).toBeGreaterThan(0);
+    expect(group.caption.length).toBeGreaterThan(0);
+    for (const tool of group.tools) expect(tool.group).toBe(group.id);
+  }
+  const covered = galleryGroups.flatMap((group) => group.tools.map((t) => t.id));
+  expect([...covered].sort()).toEqual(toolList.map((t) => t.id).sort());
+});
+
+test("the chooser order of toolList is unchanged by the gallery grouping", () => {
+  expect(toolList[0]!.id).toBe("scatter3d");
+  expect(toolList.length).toBe(9);
 });

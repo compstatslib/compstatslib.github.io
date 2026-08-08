@@ -1,11 +1,13 @@
 <script setup lang="ts">
-// The regression sandbox (PLAN-001 Phase 7): the library's fixed −5..50
-// teaching window, with clicks on the plot adding points (Q11: on-plot
-// interactions stay on the plot; everything else is an app-owned widget).
-// The clicks are wired here through the library's own exported pieces —
-// regressionScale, eventPixel, pixelInArea — so the world window stays
-// defined in one place upstream. The clicked points persist in the cell.
-import { onMounted, ref, watch } from "vue";
+// The regression card as a pure point editor (PLAN-003 Q18): one set of
+// points, however they got there. A click adds one; a data load arrives
+// from outside as a new `saved` prop (the workbench panel or the notebook
+// cell own the load UI). Without an origin the card keeps the library's
+// fixed −5..50 teaching window; with one, the window fits the points and
+// the click math uses the same limits, so clicks land correctly after a
+// load. Clearing belongs to the same data chrome, not here: points and a
+// loaded dataset are one thing to the user, so one control drops both.
+import { computed, onMounted, ref, watch } from "vue";
 import {
   eventPixel,
   pixelInArea,
@@ -13,7 +15,9 @@ import {
   regressionScale,
 } from "@compstats/core";
 import { createSimCard } from "../tools/simCard";
+import { originLabel } from "../tools/points";
 import {
+  regressionWindow,
   sanitizeRegressionOptions,
   type RegressionCellOptions,
 } from "../tools/regression";
@@ -21,24 +25,47 @@ import {
 const props = defineProps<{
   saved: Partial<RegressionCellOptions>;
   height?: number;
+  /** Workbench focus view (PLAN-003 Q5): controls beside the plot. */
+  layout?: "stacked" | "beside";
 }>();
 const emit = defineEmits<{ change: [options: RegressionCellOptions] }>();
 
 const card = createSimCard(sanitizeRegressionOptions, props.saved, (options) =>
   emit("change", options),
 );
+// External loads (Q18) patch the cell options outside the card; adopt them
+// without echoing a change back.
+watch(
+  () => props.saved,
+  (saved) => {
+    const next = sanitizeRegressionOptions(saved);
+    if (JSON.stringify(next) !== JSON.stringify(card.options.value)) {
+      card.options.value = next;
+    }
+  },
+);
+
+const origin = computed(() => card.options.value.origin);
 const surface = ref<HTMLCanvasElement | null>(null);
 const error = ref<string | null>(null);
+
+// With an origin the window fits the points (Q18d); the pad drift a click
+// in the margin causes is invisible next to snapping back to −5..50.
+function windowOf(options: RegressionCellOptions) {
+  return options.origin ? regressionWindow(options.points) : {};
+}
 
 function draw() {
   const canvas = surface.value;
   if (canvas === null) return;
   canvas.width = canvas.clientWidth || 640;
   canvas.height = props.height ?? 420;
+  const options = card.options.value;
   try {
-    plotRegression(canvas, card.options.value.points, {
-      regression: card.options.value.regression ?? true,
-      stats: card.options.value.stats ?? true,
+    plotRegression(canvas, options.points, {
+      regression: options.regression ?? true,
+      stats: options.stats ?? true,
+      ...windowOf(options),
     });
     error.value = null;
   } catch (cause) {
@@ -50,14 +77,18 @@ function addPoint(event: MouseEvent) {
   const canvas = surface.value;
   const ctx = canvas?.getContext("2d");
   if (canvas === null || !ctx) return;
+  const options = card.options.value;
   const pixel = eventPixel(canvas, { ctx, width: canvas.width, height: canvas.height }, event);
-  const scale = regressionScale(canvas.width, canvas.height);
+  const scale = regressionScale(canvas.width, canvas.height, windowOf(options));
   if (!pixelInArea(scale.area, pixel)) return;
   void card.set({
     points: [
-      ...card.options.value.points,
+      ...options.points,
       { x: scale.toWorldX(pixel.x), y: scale.toWorldY(pixel.y) },
     ],
+    ...(options.origin && {
+      origin: { ...options.origin, edited: options.origin.edited + 1 },
+    }),
   });
 }
 
@@ -69,7 +100,7 @@ const checked = (event: Event): boolean => (event.target as HTMLInputElement).ch
 </script>
 
 <template>
-  <section class="regression-card">
+  <section class="regression-card" :class="layout ?? 'stacked'">
     <div class="controls">
       <label>
         <input
@@ -87,18 +118,18 @@ const checked = (event: Event): boolean => (event.target as HTMLInputElement).ch
         />
         statistics
       </label>
-      <button
-        type="button"
-        :disabled="card.options.value.points.length === 0"
-        @click="card.set({ points: [] })"
-      >
-        clear points
-      </button>
       <span class="readout">{{ card.options.value.points.length }} points</span>
     </div>
     <canvas ref="surface" class="surface clickable" @click="addPoint"></canvas>
-    <p v-if="error" class="error">{{ error }}</p>
-    <p v-else class="note">Click inside the axes to add points; the line refits on every click.</p>
+    <div class="foot">
+      <p v-if="error" class="error">{{ error }}</p>
+      <template v-else>
+        <p v-if="origin" class="note">{{ originLabel(origin) }}</p>
+        <p class="note">
+          Click inside the axes to add points; the line refits on every click.
+        </p>
+      </template>
+    </div>
   </section>
 </template>
 
@@ -115,10 +146,10 @@ const checked = (event: Event): boolean => (event.target as HTMLInputElement).ch
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 14px;
+  font-size: var(--fs-base);
 }
 .controls button {
-  font-size: 13px;
+  font-size: var(--fs-md);
   padding: 3px 10px;
   border: 1px solid #cdd4da;
   border-radius: 6px;
@@ -131,7 +162,7 @@ const checked = (event: Event): boolean => (event.target as HTMLInputElement).ch
 }
 .readout {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--fs-sm);
   color: var(--ink2);
 }
 .surface {
@@ -145,15 +176,43 @@ const checked = (event: Event): boolean => (event.target as HTMLInputElement).ch
   cursor: crosshair;
 }
 .note {
-  font-size: 13px;
+  font-size: var(--fs-md);
   color: #5d6670;
+  margin: 0 0 4px;
+}
+.foot {
+  margin-top: 8px;
 }
 .error {
-  font-size: 14px;
+  font-size: var(--fs-base);
   color: #b04a2f;
   background: #fdf3f0;
   border: 1px solid #e8bcae;
   border-radius: 6px;
   padding: 10px 12px;
+}
+/* The workbench focus view (PLAN-003 Q5): plot left, controls in a
+   right-hand column, notes under the plot. Same markup as stacked. */
+.beside {
+  display: grid;
+  grid-template-areas:
+    "plot controls"
+    "foot controls";
+  grid-template-columns: minmax(0, 1fr) 240px;
+  grid-template-rows: auto auto;
+  align-items: start;
+  column-gap: 16px;
+}
+.beside .controls {
+  grid-area: controls;
+  flex-direction: column;
+  align-items: stretch;
+  margin-bottom: 0;
+}
+.beside .surface {
+  grid-area: plot;
+}
+.beside .foot {
+  grid-area: foot;
 }
 </style>
