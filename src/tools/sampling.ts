@@ -3,14 +3,16 @@ import {
   meanAbsoluteDeviation,
   median,
   quantiles,
-  rlnorm,
-  rnorm,
-  rt,
-  runif,
   sd,
   seededRng,
 } from "@compstats/core";
-import type { Rng, SamplingState } from "@compstats/core";
+import type { SamplingState } from "@compstats/core";
+import {
+  RATING_COUNT,
+  isPopulationId,
+  populationDraws,
+  type PopulationId,
+} from "./populations";
 
 /**
  * The sampling-distribution cell (PLAN-001 Phase 6, widened by PLAN-004): the
@@ -35,39 +37,6 @@ export const SAMPLE_SIZE_CHOICES: readonly number[] = [
   10, 100, 500, 1000, 5000, 10000,
 ];
 export const REPS_CHOICES: readonly number[] = [1, 5, 10, 50, 100];
-
-/** Ids of the populations the tool can draw from (PLAN-004). */
-export type PopulationId =
-  | "normal"
-  | "rightSkew"
-  | "leftSkew"
-  | "bimodal"
-  | "multimodal"
-  | "uniform"
-  | "heavyTail"
-  | "ratings";
-
-/** One row of the population select. */
-export interface PopulationChoice {
-  readonly id: PopulationId;
-  readonly label: string;
-}
-
-/**
- * The population select, in teaching order: the shape a reader expects, then
- * the two skews, then the shapes with more than one peak, then the flat one,
- * then the two that break a reader's expectations.
- */
-export const POPULATION_CHOICES: readonly PopulationChoice[] = [
-  { id: "normal", label: "Normal" },
-  { id: "rightSkew", label: "Skewed right" },
-  { id: "leftSkew", label: "Skewed left" },
-  { id: "bimodal", label: "Bimodal" },
-  { id: "multimodal", label: "Multimodal, lopsided" },
-  { id: "uniform", label: "Uniform" },
-  { id: "heavyTail", label: "Heavy tails" },
-  { id: "ratings", label: "Ratings, 1 to 7" },
-];
 
 /** Ids of the statistics a sample can give up (PLAN-004). */
 export type StatisticId = "mean" | "median" | "sd" | "meanAbsDev";
@@ -142,11 +111,6 @@ function wellFormedState(state: unknown): state is SamplingState {
   );
 }
 
-/** Whether an id names one of the listed populations. */
-function knownPopulation(id: unknown): id is PopulationId {
-  return POPULATION_CHOICES.some((choice) => choice.id === id);
-}
-
 /** Whether an id names one of the listed statistics. */
 function knownStatistic(id: unknown): id is StatisticId {
   return STATISTIC_CHOICES.some((choice) => choice.id === id);
@@ -168,7 +132,7 @@ export function sanitizeSamplingOptions(
   const defaults = defaultSamplingOptions();
   const beforeTheMenus = !("population" in saved);
   return {
-    population: knownPopulation(saved.population)
+    population: isPopulationId(saved.population)
       ? saved.population
       : beforeTheMenus
         ? "bimodal"
@@ -238,115 +202,36 @@ export function samplingPopulation(id: PopulationId): Population {
 }
 
 function buildPopulation(id: PopulationId): Population {
-  const rng = seededRng(POPULATION_SEED);
-  switch (id) {
-    case "normal":
-      return spanning(rnorm(rng, POPULATION_SIZE));
-    case "rightSkew":
-      return trimmed(rlnorm(rng, POPULATION_SIZE, { sdlog: SKEW_SDLOG }));
-    case "leftSkew":
-      // The mirror image of the right-skewed population, about 2. The mirror
-      // stays positive on purpose: a population that sat below zero would
-      // clip both spread statistics, which are positive by definition.
-      return trimmed(
-        rlnorm(rng, POPULATION_SIZE, { sdlog: SKEW_SDLOG }).map(
-          (value) => 4 - value,
-        ),
-      );
-    case "bimodal":
-      // The library demo's own mix — R's `c(rnorm(1e5, 4), rnorm(1e5, -4))`
-      // at seed 42, halved to hold the population size. Cells written before
-      // PLAN-004 drew from this, so the draws stay exactly as they were.
-      return spanning([
-        ...rnorm(rng, POPULATION_SIZE / 2, { mean: 4, sd: 1 }),
-        ...rnorm(rng, POPULATION_SIZE / 2, { mean: -4, sd: 1 }),
-      ]);
-    case "multimodal":
-      // Three peaks of different heights at uneven spacing, so neither half
-      // of the picture mirrors the other.
-      return spanning([
-        ...rnorm(rng, 45000, { mean: 0, sd: 0.6 }),
-        ...rnorm(rng, 30000, { mean: 3, sd: 0.9 }),
-        ...rnorm(rng, 25000, { mean: 7, sd: 0.5 }),
-      ]);
-    case "uniform":
-      return spanning(runif(rng, POPULATION_SIZE, { min: 0, max: 10 }));
-    case "heavyTail":
-      return trimmed(heavyTail(rng));
-    case "ratings":
-      return ratings();
-  }
-}
-
-/**
- * The spread of the normal behind the two skewed populations. Half a unit
- * leans the shape far enough to read, and keeps the right tail short enough
- * for the trimmed window to hold the peak.
- */
-const SKEW_SDLOG = 0.5;
-
-/** Degrees of freedom of the heavy-tailed population. */
-const HEAVY_TAIL_DF = 2;
-
-/**
- * How far a heavy-tailed draw may reach. A draw past this is thrown away and
- * drawn again, which touches about four values in ten thousand.
- */
-const HEAVY_TAIL_LIMIT = 30;
-
-/**
- * A heavy-tailed population: Student t on two degrees of freedom, with the
- * most extreme draws thrown away and drawn again.
- *
- * Two degrees of freedom give a population with no finite variance. A sample
- * mean from it scatters about twice as widely as a sample median of the same
- * sample, and it lands far from the center often enough to see. Three degrees
- * of freedom lose that: the two statistics then scatter almost alike, and the
- * tool would teach nothing the normal population does not.
- *
- * The limit on a draw is a drawing constraint, not a statistical one. The
- * library sets the density grid over the range of the values, on 512 points,
- * as R's `density()` does. Untouched, this population reaches past ±300, one
- * grid step is then more than a unit wide, and the population panel draws a
- * jagged line. The limit holds the range near ±30 and the picture stays
- * smooth. It costs about 0.04% of the draws and leaves the lesson standing.
- *
- * A Cauchy population would teach it better still, and the app cannot draw
- * one at all: its range runs to tens of thousands, and no limit tight enough
- * to draw it leaves the shape intact. See PLAN-004 for what that would need
- * from the library.
- */
-function heavyTail(rng: Rng): number[] {
-  const batches: number[][] = [];
-  let held = 0;
-  while (held < POPULATION_SIZE) {
-    const batch = rt(rng, POPULATION_SIZE, HEAVY_TAIL_DF).filter(
-      (value) => Math.abs(value) <= HEAVY_TAIL_LIMIT,
-    );
-    batches.push(batch);
-    held += batch.length;
-  }
-  return batches.flat().slice(0, POPULATION_SIZE);
-}
-
-/** How often each rating from 1 to 7 appears. The middle ones are common. */
-const RATING_SHARES: readonly number[] = [
-  0.05, 0.08, 0.12, 0.2, 0.25, 0.2, 0.1,
-];
-
-/**
- * A discrete population: whole ratings from 1 to 7, in fixed proportions.
- *
- * A population is a bag of values, so the proportions need no generator. The
- * window pads half a rating on each side, which is where a reader expects the
- * edge of a rating scale to sit.
- */
-function ratings(): Population {
-  const values = RATING_SHARES.flatMap((share, index) =>
-    new Array<number>(Math.round(share * POPULATION_SIZE)).fill(index + 1),
+  const values = populationDraws(id)(
+    seededRng(POPULATION_SEED),
+    POPULATION_SIZE,
   );
-  return holding(values, 0.5, RATING_SHARES.length + 0.5);
+  return POPULATION_WINDOWS[id](values);
 }
+
+/**
+ * The window rule of each shape. The shapes themselves live in
+ * `populations.ts`, which the CI-coverage tool shares; only this tool freezes
+ * a window, so only this tool says how wide each one is.
+ *
+ * A shape with a tail is read trimmed, away from the few extreme values that
+ * would otherwise squeeze the bulk of the curve into a tenth of the width.
+ * The ratings scale takes neither rule: it is read half a rating outside its
+ * ends, which is where a reader expects the edge of a rating scale to sit.
+ */
+const POPULATION_WINDOWS: Record<
+  PopulationId,
+  (values: readonly number[]) => Population
+> = {
+  normal: spanning,
+  rightSkew: trimmed,
+  leftSkew: trimmed,
+  bimodal: spanning,
+  multimodal: spanning,
+  uniform: spanning,
+  heavyTail: trimmed,
+  ratings: (values) => holding(values, 0.5, RATING_COUNT + 0.5),
+};
 
 /** Take the window from the range of the values, as the library would. */
 function spanning(values: readonly number[]): Population {

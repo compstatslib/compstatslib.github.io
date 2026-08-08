@@ -13,17 +13,19 @@ import { computed, onMounted, ref, watch } from "vue";
 import { plotSampling, type SamplingState } from "@compstats/core";
 import { createSimCard } from "../tools/simCard";
 import {
-  POPULATION_CHOICES,
   REPS_CHOICES,
   SAMPLE_SIZE_CHOICES,
   STATISTIC_CHOICES,
   samplingPopulation,
   samplingStatistic,
   sanitizeSamplingOptions,
-  type PopulationId,
   type SamplingCellOptions,
   type StatisticId,
 } from "../tools/sampling";
+import {
+  POPULATION_CHOICES,
+  type PopulationId,
+} from "../tools/populations";
 
 const props = defineProps<{
   saved: Partial<SamplingCellOptions>;

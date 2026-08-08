@@ -210,7 +210,7 @@ const sampling = simulation(
 const sampleCi = simulation(
   "sampleCi",
   "CI coverage",
-  "Draw repeated intervals and count how many catch the mean.",
+  "Draw repeated intervals from any population and count how many catch the mean.",
   () => defaultSampleCiOptions(),
   (saved) => sanitizeSampleCiOptions(saved as Partial<SampleCiCellOptions>),
 );
