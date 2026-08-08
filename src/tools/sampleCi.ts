@@ -1,5 +1,9 @@
 import type { SampleCiSimulation } from "@compstats/core";
-import { isPopulationId, type PopulationId } from "./populations";
+import {
+  POPULATION_CHOICES,
+  type PopulationChoice,
+  type PopulationId,
+} from "./populations";
 
 /**
  * The CI-coverage cell (PLAN-001 Phase 6, widened by PLAN-005). One
@@ -9,13 +13,37 @@ import { isPopulationId, type PopulationId } from "./populations";
  */
 export interface SampleCiCellOptions {
   /**
-   * Which shape the simulated population takes. The sampling tool offers the
-   * same eight, so a student can ask both tools about one shape.
+   * Which shape the simulated population takes. It is one of
+   * `SAMPLE_CI_POPULATION_CHOICES`, the eight this tool shares with the
+   * sampling tool, so a student can ask both tools about one shape.
    */
   readonly population: PopulationId;
   readonly numSamples: number;
   readonly sampleSize: number;
   readonly seed: number;
+}
+
+/**
+ * The population select of this tool: every shape but the Cauchy.
+ *
+ * `plotSampleCi` opens its window at the population mean, half a population
+ * standard deviation each side. A Cauchy population has neither a mean nor a
+ * standard deviation, so the window would come from a sample figure that
+ * swings by orders of magnitude between simulations, and the picture would
+ * have nothing steady to draw in.
+ *
+ * The shape would teach nothing here in any case. PLAN-005 measured all eight
+ * shapes against this tool and found that **skew** breaks a normal-theory
+ * interval. A symmetric heavy tail makes the interval over-cover, because an
+ * extreme value grows the sample standard deviation faster than it moves the
+ * sample mean. A Cauchy population would only do more of that.
+ */
+export const SAMPLE_CI_POPULATION_CHOICES: readonly PopulationChoice[] =
+  POPULATION_CHOICES.filter((choice) => choice.id !== "cauchy");
+
+/** Whether an id names a shape this tool offers. */
+function isSampleCiPopulation(id: unknown): id is PopulationId {
+  return SAMPLE_CI_POPULATION_CHOICES.some((choice) => choice.id === id);
 }
 
 /** Ranges the card's number inputs offer; the library caps nothing itself. */
@@ -45,7 +73,9 @@ export function defaultSampleCiOptions(seed?: number): SampleCiCellOptions {
  *
  * A cell saved before the population field carries none. It needs no special
  * case: the card that wrote it never set the library's `distribution`, so the
- * library drew a standard normal, which is what the default names.
+ * library drew a standard normal, which is what the default names. A cell that
+ * names the Cauchy shape falls back the same way, because this tool does not
+ * offer it.
  */
 export function sanitizeSampleCiOptions(
   saved: Partial<SampleCiCellOptions>,
@@ -65,7 +95,7 @@ export function sanitizeSampleCiOptions(
       : newSampleCiSeed();
 
   return {
-    population: isPopulationId(saved.population)
+    population: isSampleCiPopulation(saved.population)
       ? saved.population
       : defaults.population,
     numSamples: size("numSamples"),

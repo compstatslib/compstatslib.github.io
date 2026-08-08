@@ -160,6 +160,16 @@ export interface SamplingWindow {
 export interface Population {
   readonly values: readonly number[];
   readonly window: SamplingWindow;
+  /**
+   * Where `plotSampling` puts the grid of every density curve.
+   *
+   * `"data"` is R, and it suits a shape drawn on a window of about its own
+   * size. `"frozen"` puts the grid on the window instead, which a shape that
+   * reaches far outside its window needs: 512 grid points over a range a
+   * thousand times the window leave fewer than one point inside it, and the
+   * curve draws as a straight line.
+   */
+  readonly densityWindow: "data" | "frozen";
 }
 
 /** How many values every population holds. R's demo uses the same count. */
@@ -224,13 +234,20 @@ const POPULATION_WINDOWS: Record<
   (values: readonly number[]) => Population
 > = {
   normal: spanning,
-  rightSkew: trimmed,
-  leftSkew: trimmed,
+  rightSkew: trimmed(0.005),
+  leftSkew: trimmed(0.005),
   bimodal: spanning,
   multimodal: spanning,
   uniform: spanning,
-  heavyTail: trimmed,
+  heavyTail: trimmed(0.005),
   ratings: (values) => holding(values, 0.5, RATING_COUNT + 0.5),
+  // The Cauchy is cut ten times deeper than the other tailed shapes, and it
+  // is the one shape whose density grid is frozen. At the 0.5% cut its window
+  // is 124 wide, where the pile of sample medians draws as a hairline. At the
+  // 5% cut the window holds nine tenths of the population, the pile of means
+  // fills the panel at every sample size, and the pile of medians still
+  // narrows tenfold from a sample of 10 to one of 1000.
+  cauchy: (values) => ({ ...trimmed(0.05)(values), densityWindow: "frozen" }),
 };
 
 /** Take the window from the range of the values, as the library would. */
@@ -239,10 +256,15 @@ function spanning(values: readonly number[]): Population {
   return holding(values, min as number, max as number);
 }
 
-/** Cut the window at the 0.5% and 99.5% points, away from the tails. */
-function trimmed(values: readonly number[]): Population {
-  const [min, max] = quantiles(values as number[], [0.005, 0.995]);
-  return holding(values, min as number, max as number);
+/**
+ * Cut the window away from the tails, at a given share of the values on each
+ * side. `trimmed(0.005)` keeps the middle 99%.
+ */
+function trimmed(cut: number): (values: readonly number[]) => Population {
+  return (values) => {
+    const [min, max] = quantiles(values as number[], [cut, 1 - cut]);
+    return holding(values, min as number, max as number);
+  };
 }
 
 /**
@@ -257,5 +279,9 @@ function holding(
   min: number,
   max: number,
 ): Population {
-  return { values, window: { min: Math.min(0, min), max } };
+  return {
+    values,
+    window: { min: Math.min(0, min), max },
+    densityWindow: "data",
+  };
 }

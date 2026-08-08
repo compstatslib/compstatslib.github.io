@@ -16,7 +16,7 @@
  * the whole, and each reduces to exactly the draw PLAN-004 made at 100 000.
  */
 
-import { rlnorm, rnorm, rt, runif } from "@compstats/core";
+import { rcauchy, rlnorm, rnorm, rt, runif } from "@compstats/core";
 import type { DistributionFn } from "@compstats/core";
 
 /** Ids of the populations the app can draw from (PLAN-004). */
@@ -28,7 +28,8 @@ export type PopulationId =
   | "multimodal"
   | "uniform"
   | "heavyTail"
-  | "ratings";
+  | "ratings"
+  | "cauchy";
 
 /** One row of a population select. */
 export interface PopulationChoice {
@@ -50,6 +51,7 @@ export const POPULATION_CHOICES: readonly PopulationChoice[] = [
   { id: "uniform", label: "Uniform" },
   { id: "heavyTail", label: "Heavy tails" },
   { id: "ratings", label: "Ratings, 1 to 7" },
+  { id: "cauchy", label: "Cauchy, no mean" },
 ];
 
 /** Whether an id names one of the listed populations. */
@@ -152,6 +154,10 @@ export function populationDraws(id: PopulationId): DistributionFn {
       return heavyTail;
     case "ratings":
       return ratings;
+    case "cauchy":
+      // The standard Cauchy, untrimmed. Nothing holds its range, and that is
+      // the point: see the comment on `heavyTail` for the shape beside it.
+      return (rng, n) => rcauchy(rng, n);
   }
 }
 
@@ -172,10 +178,12 @@ export function populationDraws(id: PopulationId): DistributionFn {
  * jagged line. The limit holds the range near ±30 and the picture stays
  * smooth. It costs about 0.04% of the draws and leaves the lesson standing.
  *
- * A Cauchy population would teach it better still, and the app cannot draw
- * one at all: its range runs to tens of thousands, and no limit tight enough
- * to draw it leaves the shape intact. See PLAN-005 slice 3 for what that
- * would need from the library.
+ * The `cauchy` shape beside it teaches the other half of the lesson, and it
+ * needs no limit: the sampling tool freezes its density grid on the drawn
+ * window instead. This population keeps its limit all the same, because a
+ * truncated shape has a finite variance and so its sample mean does narrow at
+ * 1/sqrt(n). That is a lesson about efficiency, and it is not a weak form of
+ * the Cauchy one.
  */
 const heavyTail: DistributionFn = (rng, n) => {
   const batches: number[][] = [];

@@ -8,17 +8,14 @@ import { plotSampleCi, seededRng } from "@compstats/core";
 import type { SampleCiSimulation } from "@compstats/core";
 import { createSimCard } from "../tools/simCard";
 import {
+  SAMPLE_CI_POPULATION_CHOICES,
   SAMPLE_CI_RANGES,
   newSampleCiSeed,
   sampleCiMissLines,
   sanitizeSampleCiOptions,
   type SampleCiCellOptions,
 } from "../tools/sampleCi";
-import {
-  POPULATION_CHOICES,
-  populationDraws,
-  type PopulationId,
-} from "../tools/populations";
+import { populationDraws, type PopulationId } from "../tools/populations";
 
 const props = defineProps<{
   saved: Partial<SampleCiCellOptions>;
@@ -79,7 +76,7 @@ const picked = (event: Event): string =>
           @change="card.set({ population: picked($event) as PopulationId })"
         >
           <option
-            v-for="choice in POPULATION_CHOICES"
+            v-for="choice in SAMPLE_CI_POPULATION_CHOICES"
             :key="choice.id"
             :value="choice.id"
           >

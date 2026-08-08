@@ -11,7 +11,7 @@ import {
 /** Every count a caller of this module uses, and one that divides badly. */
 const COUNTS = [1000, 10000, 100000, 999];
 
-test("lists eight shapes in teaching order", () => {
+test("lists nine shapes in teaching order", () => {
   expect(POPULATION_CHOICES.map((choice) => choice.id)).toEqual([
     "normal",
     "rightSkew",
@@ -21,6 +21,7 @@ test("lists eight shapes in teaching order", () => {
     "uniform",
     "heavyTail",
     "ratings",
+    "cauchy",
   ]);
 });
 
@@ -33,6 +34,7 @@ test("gives every shape a label to show", () => {
 test("accepts only a listed id", () => {
   expect(isPopulationId("normal")).toBe(true);
   expect(isPopulationId("heavyTail")).toBe(true);
+  expect(isPopulationId("cauchy")).toBe(true);
   expect(isPopulationId("gamma")).toBe(false);
   expect(isPopulationId(undefined)).toBe(false);
   expect(isPopulationId(7)).toBe(false);
@@ -178,5 +180,25 @@ describe("populationDraws", () => {
     expect(share(3)).toBeGreaterThan(share(2));
     expect(share(1)).toBeLessThan(0.08);
     expect(Math.abs(share(5) - 0.25)).toBeLessThan(0.01);
+  });
+
+  test("draws a standard Cauchy, at its own quantiles", () => {
+    // R: qcauchy(c(0.25, 0.5, 0.75)) is -1, 0, 1. The shape has no mean and
+    // no variance, so only quantiles can pin it.
+    const values = populationDraws("cauchy")(seededRng(11), 200000);
+    const [low, middle, high] = quantiles(values, [0.25, 0.5, 0.75]);
+
+    expect(middle as number).toBeCloseTo(0, 1);
+    expect(low as number).toBeCloseTo(-1, 1);
+    expect(high as number).toBeCloseTo(1, 1);
+  });
+
+  test("lets the Cauchy tail reach far past every other shape", () => {
+    // Nothing trims it. That is what makes its sample mean refuse to settle,
+    // and it is why the sampling tool freezes the density grid for it.
+    const values = populationDraws("cauchy")(seededRng(12), 100000);
+    const widest = Math.max(...values.map((value) => Math.abs(value)));
+
+    expect(widest).toBeGreaterThan(1000);
   });
 });

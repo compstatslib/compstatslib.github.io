@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import {
+  SAMPLE_CI_POPULATION_CHOICES,
   defaultSampleCiOptions,
   newSampleCiSeed,
   sampleCiMissLines,
@@ -132,4 +133,21 @@ test("the readout names both levels with their alphas", () => {
     "1 of 2 intervals miss the population mean at 95% confidence (α=0.05).",
     "1 of 2 intervals miss the population mean at 99% confidence (α=0.01).",
   ]);
+});
+
+test("the CI-coverage tool does not offer the Cauchy population", () => {
+  // Its window is the population mean, half a population standard deviation
+  // each side. A Cauchy population has neither, so the picture would have no
+  // window to draw in. PLAN-005 also measured that a normal-theory interval
+  // breaks on skew, not on tail weight, so the shape teaches nothing here.
+  expect(SAMPLE_CI_POPULATION_CHOICES.map((choice) => choice.id)).not.toContain(
+    "cauchy",
+  );
+  expect(SAMPLE_CI_POPULATION_CHOICES).toHaveLength(8);
+});
+
+test("sanitize snaps the Cauchy population back to the normal one", () => {
+  expect(
+    sanitizeSampleCiOptions({ population: "cauchy", seed: 1 }).population,
+  ).toBe("normal");
 });

@@ -194,8 +194,13 @@ test("each statistic computes what its label says", () => {
 test("every statistic of every population lands inside the population's window", () => {
   // The three panels share one window (R's own design). A statistic that
   // falls outside it gets clipped away, so the picture would look empty.
+  //
+  // The Cauchy population is the deliberate exception, and the next test
+  // states it: its sample mean has no window to fall inside, because it does
+  // not settle at any sample size. That is the whole reason it is offered.
   const rng = seededRng(7);
   for (const { id } of POPULATION_CHOICES) {
+    if (id === "cauchy") continue;
     const { values, window } = samplingPopulation(id);
     for (const { id: statistic } of STATISTIC_CHOICES) {
       for (const sampleSize of [10, 100]) {
@@ -210,5 +215,56 @@ test("every statistic of every population lands inside the population's window",
         }
       }
     }
+  }
+});
+
+test("the Cauchy sample mean never settles, while its median does", () => {
+  // PLAN-006, the gate. 1/sqrt(n) predicts a tenfold narrowing from a sample
+  // of 10 to one of 1000. The median keeps that schedule and the mean ignores
+  // it, because a Cauchy population breaks the precondition of the central
+  // limit theorem. The spread is measured as an interquartile range: a Cauchy
+  // has no standard deviation to measure.
+  const { values } = samplingPopulation("cauchy");
+  const spread = (statistic: StatisticId, sampleSize: number): number => {
+    const { thetas } = drawSamples(seededRng(5), values, {
+      sampleSize,
+      reps: 400,
+      theta: samplingStatistic(statistic),
+    });
+    const low = quantile(thetas as number[], 0.25);
+    const high = quantile(thetas as number[], 0.75);
+    return high - low;
+  };
+
+  const meanNarrowing = spread("mean", 10) / spread("mean", 1000);
+  const medianNarrowing = spread("median", 10) / spread("median", 1000);
+
+  expect(meanNarrowing).toBeLessThan(2);
+  expect(medianNarrowing).toBeGreaterThan(6);
+});
+
+test("the Cauchy window is cut deeper than the other tailed shapes", () => {
+  // The shipped trimmed rule, at 0.5% and 99.5%, leaves a window 124 wide,
+  // where the pile of medians draws as a hairline. The 5% and 95% cut holds
+  // nine tenths of the population and shows both piles.
+  const { values, window } = samplingPopulation("cauchy");
+  const outside = values.filter(
+    (value) => value < window.min || value > window.max,
+  ).length;
+
+  expect(window.max).toBeGreaterThan(5);
+  expect(window.max).toBeLessThan(8);
+  expect(window.min).toBeLessThan(-5);
+  expect(outside / values.length).toBeCloseTo(0.1, 2);
+});
+
+test("only the Cauchy population freezes the density grid", () => {
+  // Every other shape is drawn on a window of about its own size, so R's own
+  // grid resolves it. The Cauchy reaches past a thousand, and a grid over
+  // that range would put fewer than one point inside the window.
+  for (const { id } of POPULATION_CHOICES) {
+    expect(samplingPopulation(id).densityWindow).toBe(
+      id === "cauchy" ? "frozen" : "data",
+    );
   }
 });

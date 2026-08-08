@@ -81,10 +81,12 @@ function repaint() {
   if (canvas === null) return;
   const { population, sampleSize } = card.options.value;
   try {
-    plotSampling(canvas, samplingPopulation(population).values, {
+    const shape = samplingPopulation(population);
+    plotSampling(canvas, shape.values, {
       sampleSize,
       reps: 0,
       state: startingState(),
+      densityWindow: shape.densityWindow,
     });
     error.value = null;
   } catch (cause) {
@@ -97,11 +99,13 @@ async function sample() {
   if (canvas === null) return;
   const { population, statistic, sampleSize, reps } = card.options.value;
   try {
-    const result = plotSampling(canvas, samplingPopulation(population).values, {
+    const shape = samplingPopulation(population);
+    const result = plotSampling(canvas, shape.values, {
       sampleSize,
       reps,
       theta: samplingStatistic(statistic),
       state: startingState(),
+      densityWindow: shape.densityWindow,
     });
     collected.value = result.state.sampleTheta.length;
     error.value = null;
