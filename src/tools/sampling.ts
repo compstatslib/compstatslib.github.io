@@ -1,9 +1,11 @@
 import {
   mean,
   meanAbsoluteDeviation,
-  quantile,
+  median,
   quantiles,
+  rlnorm,
   rnorm,
+  rt,
   runif,
   sd,
   seededRng,
@@ -102,8 +104,7 @@ export const STATISTIC_CHOICES: readonly StatisticChoice[] = [
 
 const STATISTICS: Record<StatisticId, (sample: readonly number[]) => number> = {
   mean,
-  // R's `median()` is the type-7 quantile at 0.5, which is what this is.
-  median: (sample) => quantile(sample, 0.5),
+  median,
   sd,
   meanAbsDev: meanAbsoluteDeviation,
 };
@@ -242,12 +243,16 @@ function buildPopulation(id: PopulationId): Population {
     case "normal":
       return spanning(rnorm(rng, POPULATION_SIZE));
     case "rightSkew":
-      return trimmed(lognormal(rng));
+      return trimmed(rlnorm(rng, POPULATION_SIZE, { sdlog: SKEW_SDLOG }));
     case "leftSkew":
       // The mirror image of the right-skewed population, about 2. The mirror
       // stays positive on purpose: a population that sat below zero would
       // clip both spread statistics, which are positive by definition.
-      return trimmed(lognormal(rng).map((value) => 4 - value));
+      return trimmed(
+        rlnorm(rng, POPULATION_SIZE, { sdlog: SKEW_SDLOG }).map(
+          (value) => 4 - value,
+        ),
+      );
     case "bimodal":
       // The library demo's own mix — R's `c(rnorm(1e5, 4), rnorm(1e5, -4))`
       // at seed 42, halved to hold the population size. Cells written before
@@ -273,10 +278,12 @@ function buildPopulation(id: PopulationId): Population {
   }
 }
 
-/** A right-skewed population: the exponential of a normal draw. */
-function lognormal(rng: Rng): number[] {
-  return rnorm(rng, POPULATION_SIZE).map((z) => Math.exp(0.5 * z));
-}
+/**
+ * The spread of the normal behind the two skewed populations. Half a unit
+ * leans the shape far enough to read, and keeps the right tail short enough
+ * for the trimmed window to hold the peak.
+ */
+const SKEW_SDLOG = 0.5;
 
 /** Degrees of freedom of the heavy-tailed population. */
 const HEAVY_TAIL_DF = 2;
@@ -313,29 +320,13 @@ function heavyTail(rng: Rng): number[] {
   const batches: number[][] = [];
   let held = 0;
   while (held < POPULATION_SIZE) {
-    const batch = studentT(rng, HEAVY_TAIL_DF, POPULATION_SIZE).filter(
+    const batch = rt(rng, POPULATION_SIZE, HEAVY_TAIL_DF).filter(
       (value) => Math.abs(value) <= HEAVY_TAIL_LIMIT,
     );
     batches.push(batch);
     held += batch.length;
   }
   return batches.flat().slice(0, POPULATION_SIZE);
-}
-
-/**
- * Draw from Student t: `t = z / sqrt(chi2 / df)`, with the chi-square built
- * from `df` squared normal draws.
- */
-function studentT(rng: Rng, df: number, n: number): number[] {
-  const z = rnorm(rng, n);
-  const squares = Array.from({ length: df }, () => rnorm(rng, n));
-  return z.map((value, index) => {
-    const chiSquare = squares.reduce(
-      (total, draws) => total + (draws[index] as number) ** 2,
-      0,
-    );
-    return value / Math.sqrt(chiSquare / df);
-  });
 }
 
 /** How often each rating from 1 to 7 appears. The middle ones are common. */
