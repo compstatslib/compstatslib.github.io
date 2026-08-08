@@ -207,10 +207,15 @@ async function pickFile(event: Event): Promise<void> {
   importing.value = true;
 }
 
+// An upload lands on the plot like any other load, so it asks the same
+// question first (Q18c). The dialog closes on its own button; the ask waits
+// in the panel, where every other ask waits. "Keep" drops the parsed file.
 async function commitUpload(): Promise<void> {
-  void ensurePersisted();
-  await flow.commit();
   importing.value = false;
+  await guarded("load the uploaded file", async () => {
+    void ensurePersisted();
+    await flow.commit();
+  });
 }
 
 async function repickColumn(role: "x" | "y", event: Event): Promise<void> {
