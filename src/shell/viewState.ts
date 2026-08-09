@@ -1,8 +1,15 @@
 import { shallowRef, type InjectionKey, type Ref } from "vue";
 import { formatRoute, parseRoute, type Route } from "./routes";
 
-/** App provides go() under this key; ShellBar and the views inject it. */
+/** main.ts provides go() under this key; ShellBar and the views inject it. */
 export const GoKey: InjectionKey<(route: Route) => void> = Symbol("shell-go");
+
+/**
+ * The whole view state, under a second key. main.ts owns it now, because
+ * the static landing lives outside the Vue tree and has to follow the same
+ * route (PLAN-007 task 2.8). App.vue injects it to pick a view.
+ */
+export const ViewStateKey: InjectionKey<ViewState> = Symbol("shell-view-state");
 
 /** The subset of window/location the view state needs; injected for tests. */
 export interface HashLocation {

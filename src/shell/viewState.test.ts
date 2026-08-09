@@ -26,7 +26,7 @@ test("the initial route comes from the location hash", () => {
     view: "tool",
     tool: "tTest",
   });
-  expect(createViewState(fakeLocation("")).route.value).toEqual({ view: "gallery" });
+  expect(createViewState(fakeLocation("")).route.value).toEqual({ view: "landing" });
 });
 
 test("go() updates the route and writes the hash", () => {
@@ -44,11 +44,11 @@ test("an outside hash change (back button, typed URL) updates the route", () => 
   expect(state.route.value).toEqual({ view: "notebook" });
 });
 
-test("an unknown outside hash lands on the gallery", () => {
+test("an unknown outside hash lands on the landing (PLAN-007 Q4)", () => {
   const loc = fakeLocation("#/play");
   const state = createViewState(loc);
   loc.setHash("#/bogus/route");
-  expect(state.route.value).toEqual({ view: "gallery" });
+  expect(state.route.value).toEqual({ view: "landing" });
 });
 
 function fakePrefs(seed: Record<string, string> = {}) {
@@ -59,10 +59,10 @@ function fakePrefs(seed: Record<string, string> = {}) {
   };
 }
 
-test("the first visit lands on the gallery (Q2)", () => {
+test("the first visit lands on the landing (Q2, PLAN-007)", () => {
   const loc = fakeLocation("");
   const state = createViewState(loc, fakePrefs());
-  expect(state.route.value).toEqual({ view: "gallery" });
+  expect(state.route.value).toEqual({ view: "landing" });
 });
 
 test("a later visit opens at the last point, tool views included (Q2/Q8)", () => {

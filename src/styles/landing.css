@@ -1,0 +1,213 @@
+/* The static front door (PLAN-007 slice 2). It is linked from the head of
+   index.html, not imported from main.ts, so it paints before the bundle.
+
+   It names only the tokens from tokens.css and its own `landing-` classes,
+   so it cannot collide with a component's styles. tokens.css rides in with
+   the bundle's stylesheet, which Vite also links from the head of the built
+   page. `bun run dev` injects that stylesheet through JavaScript instead, so
+   the dev server shows an unstyled flash that the build does not have: check
+   this page with `bun run preview`. */
+
+#landing[hidden] {
+  display: none;
+}
+
+.landing-bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  padding: 10px 20px;
+  min-height: 54px;
+}
+.landing-brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.landing-mark {
+  height: 34px;
+  width: 34px;
+  display: block;
+}
+.landing-wordmark {
+  font-family: var(--font-mono);
+  font-size: var(--fs-brand);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.landing-wrap {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 60px 28px 20px;
+}
+
+.landing-eyebrow {
+  font-family: var(--font-mono);
+  font-size: var(--fs-cap);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin: 0 0 14px;
+}
+.landing-hero h1 {
+  font-size: 42px;
+  line-height: 1.12;
+  margin: 0 0 16px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  max-width: 18ch;
+}
+.landing-lede {
+  font-size: 19px;
+  color: var(--ink2);
+  margin: 0 0 28px;
+  max-width: 56ch;
+}
+
+/* The three doors (Q3). Each is a button over one line that says what that
+   door costs, so the install commands stay on the front page. */
+.landing-doors {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin: 34px 0 0;
+  max-width: 720px;
+}
+.landing-door {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.landing-btn {
+  display: block;
+  width: 100%;
+  text-align: center;
+  font-size: var(--fs-base);
+  font-weight: 600;
+  border-radius: 8px;
+  padding: 12px 10px;
+  border: 1px solid transparent;
+  text-decoration: none;
+}
+.landing-btn.primary {
+  background: var(--accent);
+  color: #fff;
+}
+.landing-btn.ghost {
+  border-color: var(--line);
+  color: var(--ink);
+  background: var(--surface);
+}
+.landing-btn:hover {
+  filter: brightness(0.97);
+}
+.landing-gloss {
+  font-size: var(--fs-sm);
+  color: var(--ink2);
+  text-align: center;
+  line-height: 1.4;
+  min-height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.landing-gloss.cmd {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  background: var(--fill-lite);
+  border: 1px solid var(--line-soft);
+  border-radius: 6px;
+  padding: 6px 8px;
+}
+.landing-fine {
+  font-size: var(--fs-sm);
+  color: var(--ink2);
+  margin: 16px 0 0;
+}
+
+/* The tool families (Q8). Illustration, not navigation: no pointer cursor
+   and no hover, so a flat card never invites a click. */
+.landing-strip {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  margin: 52px 0 0;
+}
+.landing-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.landing-teaser {
+  background: var(--scene-bg);
+  border-radius: 6px;
+  display: block;
+}
+.landing-teaser svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.landing-label {
+  font-weight: 600;
+  font-size: var(--fs-lg);
+}
+.landing-blurb {
+  font-size: var(--fs-sm);
+  color: var(--ink2);
+  line-height: 1.4;
+}
+.landing-card .tz {
+  stroke: var(--ink2);
+  stroke-width: 1.4;
+  fill: none;
+}
+.landing-card .tza {
+  stroke: var(--accent);
+  stroke-width: 1.7;
+  fill: none;
+}
+.landing-card .tzd {
+  fill: var(--ink2);
+}
+.landing-card .tzf {
+  fill: var(--accent);
+  opacity: 0.16;
+}
+.landing-card .tzda {
+  fill: var(--accent);
+  opacity: 0.55;
+}
+
+.landing-foot {
+  margin: 56px 0 0;
+  border-top: 1px solid var(--line-soft);
+  padding: 18px 0 56px;
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  font-size: var(--fs-sm);
+  color: var(--ink2);
+}
+.landing-foot a {
+  color: var(--ink2);
+}
+
+@media (max-width: 760px) {
+  .landing-doors,
+  .landing-strip {
+    grid-template-columns: 1fr;
+  }
+  .landing-hero h1 {
+    font-size: 32px;
+  }
+}

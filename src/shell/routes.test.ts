@@ -1,13 +1,15 @@
 import { expect, test } from "bun:test";
 import { formatRoute, parseRoute } from "./routes";
 
-test("the three routes format as the decided hashes", () => {
+test("the four routes format as the decided hashes", () => {
+  expect(formatRoute({ view: "landing" })).toBe("#/");
   expect(formatRoute({ view: "gallery" })).toBe("#/play");
   expect(formatRoute({ view: "tool", tool: "tTest" })).toBe("#/play/tTest");
   expect(formatRoute({ view: "notebook" })).toBe("#/notebook");
 });
 
-test("parseRoute reads the three routes back", () => {
+test("parseRoute reads the four routes back", () => {
+  expect(parseRoute("#/")).toEqual({ view: "landing" });
   expect(parseRoute("#/play")).toEqual({ view: "gallery" });
   expect(parseRoute("#/play/tTest")).toEqual({ view: "tool", tool: "tTest" });
   expect(parseRoute("#/play/moderation3d")).toEqual({
@@ -28,17 +30,20 @@ test("parseRoute accepts every registered tool id", () => {
   });
 });
 
-test("unknown hashes and unknown tool ids land on the gallery", () => {
-  expect(parseRoute("")).toEqual({ view: "gallery" });
-  expect(parseRoute("#")).toEqual({ view: "gallery" });
-  expect(parseRoute("#/")).toEqual({ view: "gallery" });
-  expect(parseRoute("#/nowhere")).toEqual({ view: "gallery" });
-  expect(parseRoute("#/play/no-such-tool")).toEqual({ view: "gallery" });
-  expect(parseRoute("#/play/moderation3d/extra")).toEqual({ view: "gallery" });
+test("an empty hash is the landing", () => {
+  expect(parseRoute("")).toEqual({ view: "landing" });
+  expect(parseRoute("#")).toEqual({ view: "landing" });
+});
+
+test("unknown hashes and unknown tool ids land on the landing (Q4)", () => {
+  expect(parseRoute("#/nowhere")).toEqual({ view: "landing" });
+  expect(parseRoute("#/play/no-such-tool")).toEqual({ view: "landing" });
+  expect(parseRoute("#/play/moderation3d/extra")).toEqual({ view: "landing" });
 });
 
 test("formatRoute and parseRoute round-trip", () => {
   for (const route of [
+    { view: "landing" } as const,
     { view: "gallery" } as const,
     { view: "notebook" } as const,
     { view: "tool", tool: "regression" } as const,

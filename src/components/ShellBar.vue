@@ -18,7 +18,9 @@ const go = inject(GoKey)!;
 
 <template>
   <header class="shellbar">
-    <button class="brand" title="Back to the gallery" @click="go({ view: 'gallery' })">
+    <!-- The mark is the way home (PLAN-007 task 2.9). It used to open the
+         gallery, which the Gallery tab beside it already does. -->
+    <button class="brand" title="Back to the front page" @click="go({ view: 'landing' })">
       <img class="mark" :src="logoUrl" alt="" />
       <span class="wordmark">CompStatsLib</span>
     </button>
