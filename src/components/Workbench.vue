@@ -300,23 +300,27 @@ async function addToNotebook(): Promise<void> {
 
 <template>
   <div class="workbench">
-    <ShellBar active="gallery">
-      <button class="back" title="Back to the gallery" @click="go({ view: 'gallery' })">
-        ‹
-      </button>
-      <span class="crumb">{{ tool.label }}</span>
-      <span class="spacer"></span>
-      <div class="more">
-        <button class="dots" title="More" @click="menuOpen = !menuOpen">···</button>
-        <div v-if="menuOpen" class="backdrop" @click="menuOpen = false" />
-        <div v-if="menuOpen" class="menu">
-          <button class="menu-item" @click="saveFile">Save as file…</button>
-        </div>
-      </div>
-    </ShellBar>
+    <ShellBar active="gallery" />
 
     <div class="scroll">
-      <div v-if="ready" class="wdoc" :class="{ wide: hasDataPanel }">
+      <div class="wdoc" :class="{ wide: hasDataPanel }">
+        <!-- The open tool is the document, so its name and its menu sit on
+             the page, not in the header (user, 2026-08-09). The header says
+             where you are in the site. This says what you have open. -->
+        <header class="doc-head">
+          <button class="back" @click="go({ view: 'gallery' })">‹ Gallery</button>
+          <span class="crumb">{{ tool.label }}</span>
+          <span class="spacer"></span>
+          <div class="more">
+            <button class="dots" title="More" @click="menuOpen = !menuOpen">···</button>
+            <div v-if="menuOpen" class="backdrop" @click="menuOpen = false" />
+            <div v-if="menuOpen" class="menu">
+              <button class="menu-item" @click="saveFile">Save as file…</button>
+            </div>
+          </div>
+        </header>
+
+        <template v-if="ready">
         <ImportDialog
           v-if="importing"
           :flow="flow"
@@ -434,6 +438,7 @@ async function addToNotebook(): Promise<void> {
             </div>
           </div>
         </div>
+        </template>
       </div>
     </div>
   </div>
@@ -445,15 +450,24 @@ async function addToNotebook(): Promise<void> {
   display: flex;
   flex-direction: column;
 }
+/* The document header: which tool you have open, on the page. */
+.doc-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0 0 18px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line-soft);
+}
 .back {
   font: inherit;
-  font-size: var(--fs-xl);
+  font-size: var(--fs-sm);
   line-height: 1;
   color: var(--ink2);
   background: none;
   border: 1px solid var(--line);
   border-radius: 6px;
-  padding: 2px 10px 4px;
+  padding: 6px 10px;
   cursor: pointer;
 }
 .back:hover {
@@ -461,8 +475,9 @@ async function addToNotebook(): Promise<void> {
   border-color: var(--accent);
 }
 .crumb {
-  font-size: var(--fs-lg);
+  font-size: 26px;
   font-weight: 600;
+  letter-spacing: -0.01em;
 }
 .spacer {
   flex: 1;

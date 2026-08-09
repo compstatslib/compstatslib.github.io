@@ -1,7 +1,12 @@
 <script setup lang="ts">
-// The one topbar (PLAN-003 Q9, M1-B): brand, then the two tabs, then the
-// active view's own chrome in the slot. Each view renders its own ShellBar
-// so view chrome stays beside the controllers that drive it.
+// The app header, in two rows (PLAN-007 Q20). The top row is the site row:
+// the mark and the three parts of the project, drawn the same way in
+// index.html, r/index.html, and ts/index.html. The second row belongs to the
+// playground alone and carries its two modes.
+//
+// One rule decides what goes where: the header holds navigation, and the
+// page holds the document you have open. So the notebook title, the notebook
+// picker, and a tool's name live in their own views, not here.
 import { inject } from "vue";
 import { GoKey } from "../shell/viewState";
 // The CompStatsLib mark (the saddle surface), taken from the GitHub
@@ -17,21 +22,30 @@ const go = inject(GoKey)!;
 </script>
 
 <template>
-  <header class="shellbar">
-    <!-- The mark is the way home (PLAN-007 task 2.9). It used to open the
-         gallery, which the Gallery tab beside it already does. -->
-    <button class="brand" title="Back to the front page" @click="go({ view: 'landing' })">
-      <img class="mark" :src="logoUrl" alt="" />
-      <span class="wordmark">CompStatsLib</span>
-    </button>
-    <!-- The three parts of the project (PLAN-007 Q19), the same nav the
-         static pages draw. Playground is where you are, so it is a span. The
-         two modes of the playground sit inside it, in its own position, so
-         the toggle reads as belonging to this section and not to the site.
-         The `site-nav` and `site-link` classes live in landing.css, which
-         every page links, so the four bars cannot drift. -->
-    <nav class="site-nav">
-      <span class="site-link on" aria-current="page">Playground</span>
+  <header>
+    <!-- The site row. `site-bar`, `site-brand`, and `site-link` live in
+         landing.css, which every page links, so the four bars cannot drift.
+         A test holds the labels and the targets. -->
+    <div class="site-bar">
+      <!-- The mark is the way home (PLAN-007 task 2.9). It used to open the
+           gallery, which the Gallery tab below it already does. -->
+      <button
+        class="site-brand"
+        title="Back to the front page"
+        @click="go({ view: 'landing' })"
+      >
+        <img class="site-mark" :src="logoUrl" alt="" />
+        <span class="site-wordmark">CompStatsLib</span>
+      </button>
+      <nav class="site-nav">
+        <span class="site-link on" aria-current="page">Playground</span>
+        <a class="site-link pkg" href="./r/">R package</a>
+        <a class="site-link pkg" href="./ts/">TS/JS package</a>
+      </nav>
+    </div>
+
+    <!-- The section row. Only the playground has one. -->
+    <div class="section-bar">
       <span class="tabs">
         <button
           class="tab"
@@ -48,44 +62,19 @@ const go = inject(GoKey)!;
           Notebook
         </button>
       </span>
-      <a class="site-link pkg" href="./r/">R package</a>
-      <a class="site-link pkg" href="./ts/">TS/JS package</a>
-    </nav>
-    <slot />
+    </div>
   </header>
 </template>
 
 <style scoped>
-.shellbar {
+.section-bar {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
   background: var(--surface);
   border-bottom: 1px solid var(--line);
-  padding: 10px 20px;
-  min-height: 54px;
-}
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  background: none;
-  border: none;
-  padding: 0;
-  cursor: pointer;
-}
-.mark {
-  height: 36px;
-  width: auto;
-  display: block;
-}
-.wordmark {
-  font-family: var(--font-mono);
-  font-size: var(--fs-brand);
-  font-weight: 600;
-  line-height: 1.1;
-  letter-spacing: -0.01em;
-  color: var(--ink);
+  padding: 6px 20px;
+  min-height: 44px;
 }
 .tabs {
   display: inline-flex;

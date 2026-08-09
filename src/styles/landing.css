@@ -22,37 +22,46 @@
   overflow-y: auto;
 }
 
-.landing-bar {
+/* The site row (Q20). Every page draws it, `ShellBar.vue` included, and it
+   names the whole project: the mark, and the three sections. It is thin and
+   quiet on purpose. Inside the playground a second row sits under it and
+   carries that section's own controls, so the two levels stack instead of
+   standing side by side. */
+.site-bar {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 22px;
   background: var(--surface);
-  border-bottom: 1px solid var(--line);
-  padding: 10px 20px;
-  min-height: 54px;
+  border-bottom: 1px solid var(--line-soft);
+  padding: 7px 20px;
+  min-height: 46px;
 }
-.landing-brand {
+.site-brand {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
   text-decoration: none;
+  /* ShellBar draws the brand as a button, because it navigates in the app. */
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
 }
-/* The same size ShellBar gives the same image. */
-.landing-mark {
-  height: 36px;
+.site-mark {
+  height: 30px;
   width: auto;
   display: block;
 }
-.landing-wordmark {
+.site-wordmark {
   font-family: var(--font-mono);
-  font-size: var(--fs-brand);
+  font-size: var(--fs-xl);
   font-weight: 600;
   line-height: 1.1;
   letter-spacing: -0.01em;
   color: var(--ink);
 }
 
-/* The three parts of the project, as plain links in the bar (Q19).
+/* The three parts of the project, as plain links in the site row (Q19).
    ShellBar.vue uses these same classes, so the site nav is written once and
    the four bars cannot drift. A test holds the labels and the targets.
 
@@ -65,13 +74,13 @@
 .site-nav {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
 }
 .site-link {
-  font-size: var(--fs-md);
+  font-size: var(--fs-sm);
   color: var(--ink2);
   text-decoration: none;
-  padding: 4px 10px;
+  padding: 3px 9px;
   border-radius: 6px;
   white-space: nowrap;
 }
