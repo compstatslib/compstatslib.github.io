@@ -1,0 +1,59 @@
+# Build the app and serve it at https://compstatslib.github.io
+#
+# The build never enters git history. The Pages source is "GitHub Actions", so
+# this workflow uploads dist/ as an artifact and the Pages service deploys it.
+# There is no gh-pages branch, and dist/ stays in .gitignore.
+
+name: Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# deploy-pages needs these three. The token gets no more than it uses.
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# One deploy at a time. A queued run waits instead of cancelling, so the last
+# push always reaches the live site.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      # Pinned to the version the library CI uses, and the version this repo
+      # develops on.
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.14
+
+      - run: bun install --frozen-lockfile
+
+      - name: Test
+        run: bun test
+
+      # `bun run build` runs vue-tsc first, so a type error also stops here.
+      - name: Build
+        run: bun run build
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
