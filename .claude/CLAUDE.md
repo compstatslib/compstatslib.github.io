@@ -65,6 +65,17 @@ handle with `getValues()` / `getStats()` / `destroy()`).
 - Persistence of user state (URL params, localStorage — no accounts, no
   backend).
 
+## What writes to disk, and when (PLAN-008)
+
+A gallery tool writes nothing. It is a one-off instrument: it holds its work
+in memory, and a page change loses it. The tool page says so, above its two
+exits.
+
+A notebook is the only document, so a notebook is the only thing that writes.
+The app creates one on demand, never on load, and before the first write of a
+cell it explains durable storage in a modal and reads the answer. A first
+visitor who only looks at the gallery leaves no database at all.
+
 ## Development status
 
 Greenfield: the repo currently has scaffolding only (no application code
@@ -83,7 +94,8 @@ comments, docs, or searching.
 
 Use the `write-ste` skill for **all** prose documents of this app — README,
 docs, PR descriptions, error messages, release notes, in-app copy, plan
-documents, and design sketches (the prose in `.claude/plans/*.html` included).
+documents, and design sketches (the prose in `.claude/plans/**/*.html`
+included).
 STE-flavored mode for general prose, strict mode for procedures and
 safety-critical text. Apply it at writing time, not as an afterthought.
 
@@ -94,13 +106,28 @@ preference), not cloud artifacts, so they sync with the plans via Sideways.
 
 ## Plans
 
-Planning and working docs live in `.claude/plans/` (gitignored; synced across
-machines via Sideways when configured). Name each file `NNN-PURPOSE-name.ext`
-where `NNN` is a zero-padded sequence number starting at `001`, `PURPOSE` is an
-uppercase kind tag (`PLAN`, `BUGFIX`, `SKETCHES`, ...), and `name` is a short
-kebab-case slug — e.g. `001-PLAN-onboard.md`, `002-PLAN-refactor-gateway.md`.
-Plans get a fresh number: it strictly increments and is never reused. Auxiliary
-docs (sketches, bugfix logs) share the number of the plan they belong to, so
-the directory sorts by work stream. The extension may be `.md` or `.html`.
-Before creating a new plan, list `.claude/plans/` and use the next unused
+Planning and working docs live in `.claude/plans/` (gitignored, and synced
+across machines via Sideways when configured). Each work stream gets one
+folder, named `NNN-PURPOSE-slug`:
+
+- `NNN` is a zero-padded sequence number that starts at `001`. It strictly
+  increments and it is never reused.
+- `PURPOSE` is an uppercase tag for the kind of document that started the
+  stream: `PLAN`, `BUGFIX`, `REFACTOR`, and so on.
+- `slug` is a short kebab-case name, normally taken from the branch.
+
+Inside the folder, the main document takes the name of its kind: `PLAN.md`,
+`BUGFIX.md`. When a folder holds two or more of these, prefix each one with a
+letter that gives the reading order, as in `a-PLAN.md` and `b-BUGFIX.md`. A
+lone document takes no letter.
+
+Supporting files keep a kind tag and take no letter: `SKETCHES.html`,
+`SKETCHES-hifi.html`, `ASSET-og-card.html`. Add a suffix when a folder holds
+several files of one kind.
+
+A reference inside one folder uses the bare filename. A reference to another
+folder uses the full path from the repository root, such as
+`.claude/plans/001-PLAN-design-initial/SKETCHES-shell-options.html`.
+
+Before you create a new plan, list `.claude/plans/` and take the next unused
 number.

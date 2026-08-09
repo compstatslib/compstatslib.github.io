@@ -1,6 +1,7 @@
 /* Design tokens carried over from the shell sketches
-   (.claude/plans/001-SKETCHES-shell-options.html). Light theme only for
-   the walking skeleton; the sketch's dark palette can follow later. */
+   (.claude/plans/001-PLAN-design-initial/SKETCHES-shell-options.html).
+   Light theme only for the walking skeleton. The sketch's dark palette can
+   follow later. */
 :root {
   --bg: #f4f6f7;
   --surface: #ffffff;
