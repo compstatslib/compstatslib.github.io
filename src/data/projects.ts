@@ -22,6 +22,13 @@ type RegistryDb = Dexie & {
 
 export interface ProjectRegistry {
   /**
+   * True when something is already stored: the registry itself, or the
+   * legacy workspace that ensureAdopted() would take in. Any read of an
+   * absent registry creates it, so a caller that must write nothing probes
+   * with this first (PLAN-008 slice 3).
+   */
+  exists(legacyDbName?: string): Promise<boolean>;
+  /**
    * One-shot adoption of the walking skeleton's single implicit workspace:
    * if the legacy database exists, register it as a project in place.
    */
@@ -45,6 +52,9 @@ export function createProjectRegistry(
   db.version(1).stores({ projects: "id, openedAt", meta: "key" });
 
   return {
+    async exists(legacyDbName = "compstats") {
+      return (await Dexie.exists(name)) || (await Dexie.exists(legacyDbName));
+    },
     async ensureAdopted(legacyDbName = "compstats") {
       if (await db.meta.get("adopted")) return;
       // Probe before opening a workspace on the name — opening would create

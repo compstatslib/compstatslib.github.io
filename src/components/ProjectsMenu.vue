@@ -15,6 +15,7 @@ const emit = defineEmits<{
   create: [];
   remove: [id: string];
   importFile: [file: File];
+  storage: [];
 }>();
 
 const menuOpen = ref(false);
@@ -41,6 +42,13 @@ function askRemove(id: string): void {
   } else {
     confirmingId.value = id;
   }
+}
+
+// The way back from a refusal (PLAN-008 Q5). The app never asks twice on
+// its own, so this is the only route to the storage question.
+function askStorage(): void {
+  menuOpen.value = false;
+  emit("storage");
 }
 
 function pickFile(event: Event): void {
@@ -89,6 +97,9 @@ function pickFile(event: Event): void {
         Import notebook file…
         <input type="file" accept=".json,application/json" @change="pickFile" />
       </label>
+      <button class="action storage" @click="askStorage">
+        Keep this in browser storage…
+      </button>
       <p v-if="importError" class="error">{{ importError }}</p>
     </div>
   </div>
@@ -203,6 +214,12 @@ ul {
 }
 .action input {
   display: none;
+}
+/* A setting, not a notebook action: it sits below its own rule. */
+.action.storage {
+  border-top: 1px solid var(--line-soft);
+  margin-top: 4px;
+  padding-top: 8px;
 }
 .error {
   margin: 0;

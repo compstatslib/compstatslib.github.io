@@ -16,6 +16,30 @@ test("the registry starts empty", async () => {
   expect(await freshRegistry().list()).toEqual([]);
 });
 
+test("exists reports stored state without creating the registry", async () => {
+  // Reading an absent registry would create it, so the caller probes first
+  // (PLAN-008 slice 3): a visitor to the gallery must leave no database.
+  counter += 1;
+  const name = `test-projects-${counter}`;
+  const registry = createProjectRegistry(name, () => 1);
+  expect(await registry.exists(`${name}-legacy`)).toBe(false);
+  expect(await Dexie.exists(name)).toBe(false);
+
+  await registry.create("first");
+  expect(await registry.exists(`${name}-legacy`)).toBe(true);
+});
+
+test("exists also reports a legacy workspace waiting to be adopted", async () => {
+  counter += 1;
+  const name = `test-projects-${counter}`;
+  const legacy = `${name}-legacy`;
+  const registry = createProjectRegistry(name, () => 1);
+  await createWorkspace(legacy).setTitle("old work");
+
+  expect(await registry.exists(legacy)).toBe(true);
+  expect(await Dexie.exists(name)).toBe(false);
+});
+
 test("create registers a project and list returns it", async () => {
   const registry = freshRegistry();
   const entry = await registry.create("Week 4 — interactions");

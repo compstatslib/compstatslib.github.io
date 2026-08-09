@@ -1,4 +1,4 @@
-import { ref, shallowRef, type Ref } from "vue";
+import { ref, shallowRef, type InjectionKey, type Ref } from "vue";
 import type { ProjectEntry, ProjectRegistry } from "./projects";
 import { importProject, parseProjectFile } from "./projectFile";
 
@@ -16,8 +16,18 @@ export interface ProjectSwitcher {
   readonly current: Ref<ProjectEntry | undefined>;
   /** Why the last importText was refused; empty when it succeeded. */
   readonly importError: Ref<string>;
-  /** Adopts the legacy workspace, then opens last-open / most recent / new. */
+  /**
+   * Opens last-open / most recent, but only when a notebook is already
+   * stored. A first visitor gets nothing, because reading the registry
+   * would create it (PLAN-008 slice 3).
+   */
   init(): Promise<void>;
+  /**
+   * The open notebook, made on demand. This is the first write of a first
+   * visit — "Add to notebook…" and the notebook page both come through
+   * here — so the caller asks for durable storage around it (Q2).
+   */
+  ensureNotebook(): Promise<ProjectEntry>;
   open(id: string): Promise<void>;
   create(): Promise<void>;
   /**
@@ -31,6 +41,12 @@ export interface ProjectSwitcher {
   /** Renames the current project (write-through to the registry). */
   setTitle(title: string): Promise<void>;
 }
+
+/**
+ * The root provides the switcher, because the workbench needs
+ * `ensureNotebook()` and the workbench is not the notebook's parent.
+ */
+export const SwitcherKey: InjectionKey<ProjectSwitcher> = Symbol("switcher");
 
 export function createProjectSwitcher(
   registry: ProjectRegistry,
@@ -56,18 +72,34 @@ export function createProjectSwitcher(
     await open(entry.id);
   }
 
+  /** Opens the last-open notebook, or the most recent. False when none. */
+  async function openMostRecent(): Promise<boolean> {
+    const lastId = prefs.getItem(LAST_OPEN_KEY);
+    const entry =
+      projects.value.find((p) => p.id === lastId) ?? projects.value[0];
+    if (!entry) return false;
+    await open(entry.id);
+    return true;
+  }
+
   return {
     projects,
     current,
     importError,
     async init() {
+      // Probe before reading: list() would create the registry database,
+      // and a visitor who only looked at the gallery must leave none.
+      if (!(await registry.exists())) return;
       await registry.ensureAdopted();
       await refresh();
-      const lastId = prefs.getItem(LAST_OPEN_KEY);
-      const entry =
-        projects.value.find((p) => p.id === lastId) ?? projects.value[0];
-      if (entry) await open(entry.id);
-      else await create();
+      await openMostRecent();
+    },
+    async ensureNotebook() {
+      if (current.value) return current.value;
+      await registry.ensureAdopted();
+      await refresh();
+      if (!(await openMostRecent())) await create();
+      return current.value!;
     },
     open,
     create,

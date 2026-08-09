@@ -3,20 +3,50 @@
 // (PLAN-002). The view state owns the hash route; the switcher owns the
 // notebook list. ProjectShell is remounted per notebook via :key, and the
 // workbench per tool, so no per-container state leaks across a switch.
-import { inject, onMounted } from "vue";
+//
+// Nothing here writes on load (PLAN-008 slice 3). A notebook is made when
+// the reader asks for one — by opening the notebook page, or by pressing
+// "Add to notebook…" — and the storage modal comes first (Q8). This file
+// renders that modal once for the whole app.
+import { inject, onMounted, provide, watch } from "vue";
 import { createProjectRegistry } from "./data/projects";
-import { createProjectSwitcher } from "./data/useProjects";
+import { createProjectSwitcher, SwitcherKey } from "./data/useProjects";
+import { createStorageConsent, StorageConsentKey } from "./data/persistence";
+import { sweepToolDatabases } from "./data/legacyScratch";
 import { ViewStateKey } from "./shell/viewState";
 import ProjectShell from "./components/ProjectShell.vue";
 import Gallery from "./components/Gallery.vue";
+import StorageConsent from "./components/StorageConsent.vue";
 import Workbench from "./components/Workbench.vue";
 
 const switcher = createProjectSwitcher(createProjectRegistry());
+const consent = createStorageConsent();
+provide(SwitcherKey, switcher);
+provide(StorageConsentKey, consent);
+
 // main.ts owns the view state and provides it, because the static landing
 // follows the same route from outside the Vue tree (PLAN-007 task 2.8).
 const route = inject(ViewStateKey)!.route;
 
-onMounted(() => switcher.init());
+onMounted(async () => {
+  await switcher.init();
+  // A tool wrote a database before PLAN-008 slice 2. It writes none now, so
+  // the old ones are dead weight. The sweep is silent (Q3).
+  void sweepToolDatabases();
+  // Watched after init, so the two never race for the same notebook. The
+  // notebook page is a request for a notebook, so it makes one when none
+  // exists — and the ask comes first (Q8), because the notebook is the one
+  // thing that writes. So no database exists before the reader answers.
+  watch(
+    () => route.value.view,
+    async (view) => {
+      if (view !== "notebook") return;
+      await consent.ask();
+      await switcher.ensureNotebook();
+    },
+    { immediate: true },
+  );
+});
 
 async function importFile(file: File): Promise<void> {
   await switcher.importText(await file.text());
@@ -33,7 +63,6 @@ async function importFile(file: File): Promise<void> {
     v-else-if="route.view === 'tool'"
     :key="route.tool"
     :tool-id="route.tool"
-    :project="switcher.current.value"
   />
   <ProjectShell
     v-else-if="switcher.current.value"
@@ -47,4 +76,6 @@ async function importFile(file: File): Promise<void> {
     @import-file="importFile"
     @title="switcher.setTitle"
   />
+
+  <StorageConsent :consent="consent" />
 </template>
