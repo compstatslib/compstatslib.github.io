@@ -27,9 +27,11 @@ The lineage is:
 - **Pure browser app**: no server-side compute. Everything — data parsing,
   statistics, plotting, report export — runs client-side. A static host must
   be able to serve the built app.
-- Statistical computation and plotting come from `@compstats/core`; this app
-  should not reimplement statistics. If a statistic or plot is missing,
-  prefer adding it to `../compstatslib-ts` and consuming it here.
+- Statistical computation and plotting come from `@compstats/core`, a normal
+  npm dependency; this app should not reimplement statistics. If a statistic or
+  plot is missing, prefer adding it to `../compstatslib-ts`, publishing a new
+  library version, and raising the range here. To try the change before it
+  publishes, `bun link` the sibling checkout (see the README).
 
 ## What `@compstats/core` provides (the surface this app builds on)
 

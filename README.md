@@ -31,13 +31,25 @@ bun run typecheck  # vue-tsc
 bun run build      # typecheck + production bundle to dist/
 ```
 
-`@compstats/core` is currently consumed as a Bun link to the sibling checkout
-until the package publishes to npm. One-time setup on a fresh machine:
+`@compstats/core` comes from npm, so `bun install` is the only setup a fresh
+machine needs.
+
+To try an unreleased library change, point the app at the sibling checkout for
+as long as you need it:
 
 ```bash
-cd ../compstatslib-ts && bun link   # register the library
-cd ../compstats-webapp && bun install
+cd ../compstatslib-ts && bun run build && bun link
+cd ../compstats-webapp && bun link @compstats/core   # leaves package.json alone
 ```
+
+Under a link the app reads the library's `dist/`, so rebuild the library after
+every change or the app sees old code.
+
+```bash
+bun install --force   # back to the npm release
+```
+
+Plain `bun install` does not undo the link: it keeps the symlink it finds.
 
 ## License
 

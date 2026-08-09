@@ -5,7 +5,7 @@
     "": {
       "name": "compstats",
       "dependencies": {
-        "@compstats/core": "link:@compstats/core",
+        "@compstats/core": "^0.2.0",
         "dexie": "^4.0.0",
         "marked": "^18.0.9",
         "papaparse": "^5.4.0",
@@ -34,7 +34,7 @@
 
     "@babel/types": ["@babel/types@7.29.8", "", { "dependencies": { "@babel/helper-string-parser": "^7.29.7", "@babel/helper-validator-identifier": "^7.29.7" } }, "sha512-Vj1jF3cPfxg7OAfoI7QnVKLoILlm2JF9pnVHrX8qx7AHMiYWT+NDAA7jChlNgRS4WTLc/fD1lXLmPixluj+3Gg=="],
 
-    "@compstats/core": ["@compstats/core@link:@compstats/core", {}],
+    "@compstats/core": ["@compstats/core@0.2.0", "", { "dependencies": { "plotly.js-dist-min": "^3.7.0" } }, "sha512-61UCWl6N5szGmlOGiMZHmj3HpXzJBBlFq7D/6mnHAdk5xg5tyEoobxG1B8kIARVXpDCeWEH4ojL7ZqOxK2pMrQ=="],
 
     "@esbuild/aix-ppc64": ["@esbuild/aix-ppc64@0.28.1", "", { "os": "aix", "cpu": "ppc64" }, "sha512-Svl7tq8k/08+p6CXPpRjQ1fKX+1odH/BQbb48fV6fj3CWHhsoIOoY87w1oHXm0qEpkIK3ZfVgp0hed3XBXzXMQ=="],
 
