@@ -1,0 +1,345 @@
+/* The three static pages (PLAN-007): the landing in index.html, and the two
+   package pages in r/ and ts/. Every one of them links this file and
+   tokens.css from its head, so all three paint before any JavaScript. The
+   package pages load no JavaScript at all.
+
+   It names only the tokens from tokens.css and its own `landing-` and `pkg-`
+   classes, so it cannot collide with a component's styles. */
+
+/* The bar is pinned and the rest scrolls under it, the same frame
+   Gallery.vue builds around its ShellBar, so the playground reads as the
+   next screen of this page and not as another site. */
+#landing {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+#landing[hidden] {
+  display: none;
+}
+.landing-scroll {
+  flex: 1;
+  overflow-y: auto;
+}
+
+/* The site row (Q20). Every page draws it, `ShellBar.vue` included, and it
+   names the whole project: the mark, and the three sections. It is thin and
+   quiet on purpose. Inside the playground a second row sits under it and
+   carries that section's own controls, so the two levels stack instead of
+   standing side by side. */
+.site-bar {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line-soft);
+  padding: 7px 20px;
+  min-height: 46px;
+}
+.site-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+  /* ShellBar draws the brand as a button, because it navigates in the app. */
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+.site-mark {
+  height: 30px;
+  width: auto;
+  display: block;
+}
+.site-wordmark {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xl);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+/* The three parts of the project, as plain links in the site row (Q19).
+   ShellBar.vue uses these same classes, so the site nav is written once and
+   the four bars cannot drift. A test holds the labels and the targets.
+
+   Plain links, not a pill group: the pill group means one thing only, the
+   Gallery and Notebook modes inside the playground. Two levels of navigation
+   need two shapes, or neither one says which level it is.
+
+   The current link is a span, not an <a>. It reads as current, not as
+   disabled: full ink and bold, because gray text on a bar reads as broken. */
+.site-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.site-link {
+  font-size: var(--fs-sm);
+  color: var(--ink2);
+  text-decoration: none;
+  padding: 3px 9px;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+.site-link:hover {
+  color: var(--ink);
+}
+.site-link.on {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.landing-wrap {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 60px 28px 20px;
+}
+
+.landing-eyebrow {
+  font-family: var(--font-mono);
+  font-size: var(--fs-cap);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin: 0 0 14px;
+}
+.landing-hero h1 {
+  font-size: 42px;
+  line-height: 1.12;
+  margin: 0 0 16px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  max-width: 18ch;
+}
+.landing-lede {
+  font-size: 19px;
+  color: var(--ink2);
+  margin: 0 0 28px;
+  max-width: 56ch;
+}
+
+/* The three doors (Q3, then Q21). Each is a button over one line that says
+   what is behind it. The install commands moved to the package pages.
+
+   minmax(0, 1fr), not 1fr: a word that cannot wrap, such as a command or a
+   long name, grows its column under plain 1fr, and the three doors stop
+   matching. */
+.landing-doors {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 34px 0 0;
+  max-width: 720px;
+}
+.landing-door {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.landing-btn {
+  display: block;
+  width: 100%;
+  text-align: center;
+  font-size: var(--fs-base);
+  font-weight: 600;
+  border-radius: 8px;
+  padding: 12px 10px;
+  border: 1px solid transparent;
+  text-decoration: none;
+}
+.landing-btn.primary {
+  background: var(--accent);
+  color: #fff;
+}
+.landing-btn.ghost {
+  border-color: var(--line);
+  color: var(--ink);
+  background: var(--surface);
+}
+.landing-btn:hover {
+  filter: brightness(0.97);
+}
+/* The line under a door. `text-wrap: balance` splits it into even lines at
+   whatever width the column has, so no <br> has to guess where the break
+   goes. A browser without it wraps the ordinary way.
+
+   The column direction is here for the other case: a gloss whose break is
+   deliberate writes one <span> per line, and the spans stack. Without it
+   they would sit side by side, because each child is a flex item. */
+.landing-gloss {
+  font-size: var(--fs-sm);
+  color: var(--ink2);
+  text-align: center;
+  text-wrap: balance;
+  line-height: 1.4;
+  min-height: 34px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.landing-fine {
+  font-size: var(--fs-sm);
+  color: var(--ink2);
+  margin: 20px 0 0;
+}
+
+/* The tool families (Q8). Illustration, not navigation: no pointer cursor
+   and no hover, so a flat card never invites a click. */
+.landing-strip {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  margin: 52px 0 0;
+}
+.landing-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.landing-teaser {
+  background: var(--scene-bg);
+  border-radius: 6px;
+  display: block;
+}
+.landing-teaser svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.landing-label {
+  font-weight: 600;
+  font-size: var(--fs-lg);
+}
+.landing-blurb {
+  font-size: var(--fs-sm);
+  color: var(--ink2);
+  line-height: 1.4;
+}
+/* The teaser palette, copied from Gallery.vue so one drawing looks the same
+   on both screens. teasers.ts documents what each class means. */
+.landing-card .tz {
+  stroke: var(--ink2);
+  stroke-width: 1.4;
+  fill: none;
+}
+.landing-card .tza {
+  stroke: var(--accent);
+  stroke-width: 1.6;
+  fill: none;
+}
+.landing-card .tzd {
+  fill: var(--ink2);
+}
+.landing-card .tzdash {
+  stroke: var(--ink2);
+  stroke-width: 1.2;
+  stroke-dasharray: 4 4;
+  fill: none;
+}
+.landing-card .tzf {
+  fill: var(--accent);
+  opacity: 0.16;
+}
+.landing-card .tzda {
+  fill: var(--accent);
+  opacity: 0.55;
+}
+
+/* The two package pages (r/index.html and ts/index.html). They reuse the
+   frame above and add these. */
+.pkg-name {
+  font-family: var(--font-mono);
+  font-size: 38px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  margin: 0 0 16px;
+}
+.pkg-install {
+  font-family: var(--font-mono);
+  font-size: var(--fs-md);
+  color: var(--ink);
+  background: var(--fill-lite);
+  border: 1px solid var(--line-soft);
+  border-radius: 8px;
+  padding: 12px 14px;
+  margin: 0 0 10px;
+  overflow-x: auto;
+  white-space: nowrap;
+}
+/* Links inside the prose. The bar and the footer style their own. */
+.landing-lede a,
+.landing-fine a,
+.pkg-list a {
+  color: var(--accent);
+}
+
+/* The function names under a card blurb. */
+.pkg-fn {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--ink2);
+  line-height: 1.5;
+  overflow-wrap: break-word;
+  margin-top: 2px;
+}
+.pkg-list {
+  margin: 0 0 16px;
+  padding-left: 20px;
+  color: var(--ink2);
+  max-width: 64ch;
+}
+.pkg-list li {
+  margin: 0 0 8px;
+}
+.pkg-list b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.pkg-note {
+  margin: 52px 0 0;
+  border-top: 1px solid var(--line-soft);
+  padding: 28px 0 0;
+}
+.pkg-note h2 {
+  font-size: var(--fs-xl);
+  font-weight: 600;
+  margin: 0 0 12px;
+}
+
+.landing-foot {
+  margin: 56px 0 0;
+  border-top: 1px solid var(--line-soft);
+  padding: 18px 0 56px;
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  font-size: var(--fs-sm);
+  color: var(--ink2);
+}
+.landing-foot a {
+  color: var(--ink2);
+}
+
+@media (max-width: 760px) {
+  .landing-doors,
+  .landing-strip {
+    grid-template-columns: 1fr;
+  }
+  .landing-hero h1 {
+    font-size: 32px;
+  }
+  /* On a narrow screen the bar keeps the current section and the playground
+     link. The two package links drop out, because the workbench bar also
+     carries a tool name and a menu. The footer still holds them. */
+  .site-link.pkg:not(.on) {
+    display: none;
+  }
+}

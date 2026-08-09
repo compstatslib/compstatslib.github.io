@@ -110,26 +110,7 @@ async function addAnalysis(tool: ToolId, datasetId: string, at?: number): Promis
 
 <template>
   <div class="shell">
-    <ShellBar active="notebook">
-      <ProjectsMenu
-        :projects="props.projects"
-        :current-id="props.project.id"
-        :import-error="props.importError"
-        @open="emit('open', $event)"
-        @create="emit('create')"
-        @remove="emit('remove', $event)"
-        @import-file="emit('importFile', $event)"
-      />
-      <input
-        class="title"
-        :value="notebook.title.value"
-        placeholder="Untitled notebook"
-        @change="changeTitle(($event.target as HTMLInputElement).value)"
-      />
-      <button class="export" title="Download this notebook as a file" @click="exportCurrent">
-        Export
-      </button>
-    </ShellBar>
+    <ShellBar active="notebook" />
 
     <div class="body">
       <aside :class="{ open: drawerOpen }">
@@ -153,6 +134,37 @@ async function addAnalysis(tool: ToolId, datasetId: string, at?: number): Promis
 
       <main class="doc-scroll">
         <div class="document">
+        <!-- The open notebook is the document, so its name and the menu that
+             switches it sit on the page, not in the header (user,
+             2026-08-09). The header says where you are in the site. This says
+             what you have open. -->
+        <header class="doc-head">
+          <div class="doc-actions">
+            <ProjectsMenu
+              :projects="props.projects"
+              :current-id="props.project.id"
+              :import-error="props.importError"
+              @open="emit('open', $event)"
+              @create="emit('create')"
+              @remove="emit('remove', $event)"
+              @import-file="emit('importFile', $event)"
+            />
+            <button
+              class="export"
+              title="Download this notebook as a file"
+              @click="exportCurrent"
+            >
+              Export
+            </button>
+          </div>
+          <input
+            class="title"
+            :value="notebook.title.value"
+            placeholder="Untitled notebook"
+            @change="changeTitle(($event.target as HTMLInputElement).value)"
+          />
+        </header>
+
         <ImportDialog
           v-if="importing"
           :flow="importFlow"
@@ -205,15 +217,31 @@ async function addAnalysis(tool: ToolId, datasetId: string, at?: number): Promis
   display: flex;
   flex-direction: column;
 }
+/* The document header: what you have open, on the page (user, 2026-08-09).
+   The actions sit above the name, so the name reads as the page title. */
+.doc-head {
+  margin: 0 0 18px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line-soft);
+}
+.doc-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
 .title {
   font: inherit;
-  font-size: var(--fs-lg);
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   color: var(--ink);
   background: none;
   border: 1px solid transparent;
-  border-radius: 6px;
-  padding: 4px 10px;
-  min-width: 260px;
+  border-radius: 8px;
+  padding: 4px 8px;
+  margin-left: -8px;
+  width: 100%;
 }
 .title:hover,
 .title:focus {
@@ -230,7 +258,6 @@ async function addAnalysis(tool: ToolId, datasetId: string, at?: number): Promis
   border-radius: 6px;
   padding: 4px 10px;
   cursor: pointer;
-  margin-left: auto;
 }
 .export:hover {
   color: var(--accent);

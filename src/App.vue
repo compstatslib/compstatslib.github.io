@@ -3,18 +3,18 @@
 // (PLAN-002). The view state owns the hash route; the switcher owns the
 // notebook list. ProjectShell is remounted per notebook via :key, and the
 // workbench per tool, so no per-container state leaks across a switch.
-import { onMounted, provide } from "vue";
+import { inject, onMounted } from "vue";
 import { createProjectRegistry } from "./data/projects";
 import { createProjectSwitcher } from "./data/useProjects";
-import { createViewState, windowHashLocation, GoKey } from "./shell/viewState";
+import { ViewStateKey } from "./shell/viewState";
 import ProjectShell from "./components/ProjectShell.vue";
 import Gallery from "./components/Gallery.vue";
 import Workbench from "./components/Workbench.vue";
 
 const switcher = createProjectSwitcher(createProjectRegistry());
-const view = createViewState(windowHashLocation(), localStorage);
-provide(GoKey, view.go);
-const route = view.route;
+// main.ts owns the view state and provides it, because the static landing
+// follows the same route from outside the Vue tree (PLAN-007 task 2.8).
+const route = inject(ViewStateKey)!.route;
 
 onMounted(() => switcher.init());
 
@@ -24,7 +24,11 @@ async function importFile(file: File): Promise<void> {
 </script>
 
 <template>
-  <Gallery v-if="route.view === 'gallery'" />
+  <!-- The landing renders nothing here: it is static markup in index.html
+       that syncLanding shows (PLAN-007 Q2). If a view rendered too, the
+       app's ShellBar would stand beside the landing's own bar. -->
+  <template v-if="route.view === 'landing'" />
+  <Gallery v-else-if="route.view === 'gallery'" />
   <Workbench
     v-else-if="route.view === 'tool'"
     :key="route.tool"

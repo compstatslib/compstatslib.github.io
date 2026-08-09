@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/png" href="../src/assets/compstatslib-icon.png" />
+    <title>compstatslib — the R package | CompStatsLib</title>
+
+    <!-- This page has its own unfurl, so a link to it shares as itself and
+         not as the landing. The URLs are absolute, because an unfurler
+         resolves no relative path. -->
+    <meta
+      name="description"
+      content="compstatslib is an R package of interactive gadgets and plotting functions for statistical concepts in 2D and 3D. It runs in RStudio, and every gadget prints the call that reproduces its final view."
+    />
+    <link rel="canonical" href="https://compstatslib.github.io/r/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="CompStatsLib" />
+    <meta property="og:title" content="compstatslib — the R package" />
+    <meta
+      property="og:description"
+      content="Interactive gadgets and plotting functions for statistical concepts in 2D and 3D, for RStudio. Every gadget prints the call that reproduces its final view."
+    />
+    <meta property="og:url" content="https://compstatslib.github.io/r/" />
+    <meta property="og:image" content="https://compstatslib.github.io/og-card.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/styles/landing.css" />
+  </head>
+  <body>
+    <!-- A static page. It loads no JavaScript. -->
+    <div id="landing">
+      <header class="site-bar">
+        <a class="site-brand" href="../">
+          <img class="site-mark" src="../src/assets/compstatslib-logo.png" alt="" />
+          <span class="site-wordmark">CompStatsLib</span>
+        </a>
+        <!-- The three parts of the project. The one you are reading is a
+             span, not a link, and it reads as where you are. -->
+        <nav class="site-nav">
+          <a class="site-link" href="../#/play">Playground</a>
+          <span class="site-link pkg on" aria-current="page">R package</span>
+          <a class="site-link pkg" href="../ts/">TS/JS package</a>
+        </nav>
+      </header>
+
+      <div class="landing-scroll">
+        <main class="landing-wrap">
+          <section class="landing-hero">
+            <p class="landing-eyebrow">R package</p>
+            <h1 class="pkg-name">compstatslib</h1>
+            <p class="landing-lede">
+              Interactive gadgets and plotting functions for data sets and
+              statistical concepts, in two and three dimensions. It runs in
+              RStudio.
+            </p>
+            <p class="landing-lede">
+              Part of it works on your own data. The rest simulates a concept
+              instead of plotting your data, for class demonstrations, homework,
+              and self-study.
+            </p>
+
+            <p class="pkg-install">install.packages("compstatslib")</p>
+            <p class="landing-fine">
+              The package is on
+              <a href="https://cran.r-project.org/package=compstatslib">CRAN</a>. For the
+              development version, run
+              devtools::install_github("compstatslib/compstatslib"). The
+              <a href="https://github.com/compstatslib/compstatslib">source is on GitHub</a>.
+            </p>
+          </section>
+
+          <section class="landing-strip">
+            <div class="landing-card">
+              <span class="landing-label">Your own data, in 3D</span>
+              <span class="landing-blurb">
+                Explore any data frame as a rotatable point cloud. Fit a
+                moderated regression and turn its surface to see how the
+                interaction twists it away from a plane.
+              </span>
+              <span class="pkg-fn">
+                interactive_scatter3d() · plot_scatter3d() ·
+                interactive_moderation_3d() · plot_moderation_3d()
+              </span>
+            </div>
+            <div class="landing-card">
+              <span class="landing-label">Fits you click in</span>
+              <span class="landing-blurb">
+                Add points with the mouse. The regression line, the logistic
+                curve, or the principal components redraw with every click,
+                beside their statistics.
+              </span>
+              <span class="pkg-fn">
+                interactive_regression() · interactive_logit() ·
+                interactive_pca() · and a plot_*() for each
+              </span>
+            </div>
+            <div class="landing-card">
+              <span class="landing-label">Concepts you can watch</span>
+              <span class="landing-blurb">
+                Sampling distributions, confidence intervals, t statistics, and
+                matrix inversion. These simulate a process instead of plotting
+                your data.
+              </span>
+              <span class="pkg-fn">
+                interactive_t_test() · interactive_sampling() ·
+                plot_sample_ci() · interactive_matrix_inverse()
+              </span>
+            </div>
+          </section>
+
+          <section class="pkg-note">
+            <h2>Three kinds of function</h2>
+            <p class="landing-lede">
+              The families above group the functions by what they are for.
+              Inside each family the same three kinds appear.
+            </p>
+            <ul class="pkg-list">
+              <li>
+                <b>Interactive functions</b> let you drive a visualization with the
+                mouse or the keyboard.
+              </li>
+              <li>
+                <b>Plot functions</b> draw data, a distribution, or a concept. Most
+                are the non-interactive counterpart of an interactive function.
+              </li>
+              <li>
+                <b>Code functions</b> stand as examples to read. They run, but the
+                value is in the code, as in machine_precision().
+              </li>
+            </ul>
+            <p class="landing-fine">
+              The 2D fits are sized for small data. plot_regression() draws in a
+              fixed window, and plot_pca() expects two columns named x and y.
+              The 3D functions take any data frame, with control over the axes,
+              the color mapping, the aspect ratio, and the camera.
+            </p>
+          </section>
+
+          <section class="pkg-note">
+            <h2>An interactive session ends as one line of code</h2>
+            <p class="landing-lede">
+              Every gadget hands its final state back when you click Done. It
+              prints the plot call that reproduces the screen, viewing angle
+              included. Paste that line into a script, an Rmd, or a
+              figure-generating file.
+            </p>
+            <p class="pkg-install">
+              plot_moderation_3d(formula = y ~ x * z, data = moderation_data, z_rot = 125)
+            </p>
+            <p class="landing-fine">
+              A gadget that collects points returns a data frame. A gadget that
+              collects settings returns a named list, ready for do.call(). A
+              result you would not retype rides along as an attribute, such as
+              the prcomp() fit from interactive_pca() or the accumulated draws
+              from interactive_sampling().
+            </p>
+          </section>
+
+          <section class="pkg-note">
+            <h2>Where the 3D work is going</h2>
+            <p class="landing-lede">
+              The 3D visualizations are the part of the package meant to grow
+              past the classroom, toward figures good enough for textbooks and
+              manuscripts. They are not there yet.
+              <a
+                href="https://github.com/compstatslib/compstatslib/blob/main/docs/future-work.md"
+                >The future-work notes</a
+              >
+              list the gaps.
+            </p>
+            <p class="landing-fine">
+              Soumya Ray maintains the package. Daniele Melotti is a co-author.
+              Several of the plotting and interactive functions grew out of work
+              he did as a student under Soumya Ray's supervision. Issues and
+              pull requests are welcome.
+            </p>
+          </section>
+
+          <footer class="landing-foot">
+            <a href="../">CompStatsLib</a>
+            <a href="https://cran.r-project.org/package=compstatslib">CRAN</a>
+            <a href="https://github.com/compstatslib/compstatslib">Source</a>
+            <span>MIT license</span>
+          </footer>
+        </main>
+      </div>
+    </div>
+  </body>
+</html>

@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this project is
 
-**compstats** (tentative name) is a pure browser-based web application that
+**CompStatsLib** is a pure browser-based web application that
 exposes the functionality of `@compstats/core` (the TypeScript library at
 `../compstatslib-ts`) to end users — teachers, students, and analysts. It is
 **not** a demo site for the library. It is a usable application in its own
@@ -18,6 +18,11 @@ The lineage is:
   Pure library: canvas-based 2D plots, Plotly-based 3D plots behind a
   separate `/3d` entry point, and DOM-free statistical cores.
 - **this repo** — the application layer on top of `@compstats/core`.
+
+The name is settled (PLAN-007 Q11): the app is **CompStatsLib**, and the
+`<title>` and the topbar wordmark both say it. The `name` field in
+`package.json` stays `compstats`, because the package is private and never
+publishes.
 
 ## Stack
 
