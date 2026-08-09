@@ -3,6 +3,7 @@
 // JavaScript, so anything the bundle adds later is invisible to it.
 import { expect, test } from "bun:test";
 import { galleryGroups } from "../src/tools/registry";
+import { toolTeaser } from "../src/tools/teasers";
 
 const html = await Bun.file(new URL("../index.html", import.meta.url)).text();
 
@@ -59,8 +60,10 @@ test("the landing element holds the name and all three doors", () => {
   }
 });
 
-test("the Online Playground door opens the app's hash", () => {
+test("each door opens what its label names", () => {
   expect(html).toContain('href="#/play"');
+  expect(html).toContain('href="./r/"');
+  expect(html).toContain('href="./ts/"');
 });
 
 // The landing is static, so it cannot read the registry. This holds the
@@ -71,5 +74,15 @@ test("the tool-family cards say what galleryGroups says", () => {
   for (const group of galleryGroups) {
     expect(flat).toContain(group.name);
     expect(flat).toContain(group.caption);
+  }
+});
+
+// Each card draws the gallery teaser of the first tool of its family, so the
+// same picture greets a visitor before and after the door. Redraw a teaser
+// and this test says the front door still shows the old one.
+test("the tool-family cards draw the gallery's own teasers", () => {
+  const flat = html.replace(/\s+/g, " ");
+  for (const group of galleryGroups) {
+    expect(flat).toContain(toolTeaser(group.tools[0].id).replace(/\s+/g, " "));
   }
 });

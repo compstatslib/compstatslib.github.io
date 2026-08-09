@@ -1,5 +1,6 @@
+// The design tokens are not imported here: index.html links them, so the
+// static landing and the two package pages get them with no JavaScript.
 import { createApp, watchEffect } from "vue";
-import "./styles/tokens.css";
 import App from "./App.vue";
 import { syncLanding } from "./shell/landing";
 import { createViewState, windowHashLocation, GoKey, ViewStateKey } from "./shell/viewState";

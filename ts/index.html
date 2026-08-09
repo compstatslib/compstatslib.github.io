@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/png" href="../src/assets/compstatslib-icon.png" />
+    <title>@compstats/core — the TypeScript package | CompStatsLib</title>
+
+    <!-- This page has its own unfurl, so a link to it shares as itself and
+         not as the landing. The URLs are absolute, because an unfurler
+         resolves no relative path. -->
+    <meta
+      name="description"
+      content="@compstats/core is the browser port of the R package compstatslib. It draws 2D plots on a canvas and 3D plots through Plotly, and it needs no R and no server."
+    />
+    <link rel="canonical" href="https://compstatslib.github.io/ts/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="CompStatsLib" />
+    <meta property="og:title" content="@compstats/core — the TypeScript package" />
+    <meta
+      property="og:description"
+      content="The browser port of the R package compstatslib. 2D plots on a canvas, 3D plots through Plotly, and statistics that touch no DOM."
+    />
+    <meta property="og:url" content="https://compstatslib.github.io/ts/" />
+    <meta property="og:image" content="https://compstatslib.github.io/og-card.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/styles/landing.css" />
+  </head>
+  <body>
+    <!-- A static page. It loads no JavaScript. -->
+    <div id="landing">
+      <header class="landing-bar">
+        <a class="landing-brand" href="../">
+          <img class="landing-mark" src="../src/assets/compstatslib-logo.png" alt="" />
+          <span class="landing-wordmark">CompStatsLib</span>
+        </a>
+      </header>
+
+      <div class="landing-scroll">
+        <main class="landing-wrap">
+          <section class="landing-hero">
+            <p class="landing-eyebrow">TypeScript / JavaScript package</p>
+            <h1 class="pkg-name">@compstats/core</h1>
+            <p class="landing-lede">
+              The browser port of the R package. The R original runs in RStudio.
+              This one runs in a browser, with no R installation and no server.
+            </p>
+
+            <p class="pkg-install">bun add @compstats/core</p>
+            <p class="landing-fine">
+              npm install @compstats/core works the same way. The install is
+              small, because the package brings nothing with it. Plotly is an
+              optional peer, and only the 3D functions need it.
+            </p>
+
+            <div class="pkg-links">
+              <a class="landing-btn primary" href="https://www.npmjs.com/package/@compstats/core"
+                >The package on npm</a
+              >
+              <a class="landing-btn ghost" href="https://github.com/compstatslib/compstatslib-ts"
+                >Source on GitHub</a
+              >
+              <a class="landing-btn ghost" href="../#/play">See it running</a>
+            </div>
+          </section>
+
+          <section class="landing-strip">
+            <div class="landing-card">
+              <span class="landing-label">Three layers, used alone</span>
+              <span class="landing-blurb">
+                A core function computes the statistics and touches no DOM. A
+                plot function draws on a target you give it. An interactive
+                component owns the input and redraws on every click.
+              </span>
+            </div>
+            <div class="landing-card">
+              <span class="landing-label">2D on a canvas, 3D on demand</span>
+              <span class="landing-blurb">
+                The 2D plots draw on a plain canvas. The 3D plots sit behind a
+                separate entry point, so a page that shows only 2D never
+                downloads Plotly.
+              </span>
+            </div>
+            <div class="landing-card">
+              <span class="landing-label">The statistics base R gives away</span>
+              <span class="landing-blurb">
+                JavaScript has no statistics standard library, so the port wrote
+                one: descriptives, the t distribution, seeded samplers, density,
+                and small linear algebra. Each follows its R counterpart.
+              </span>
+            </div>
+          </section>
+
+          <section class="pkg-note">
+            <h2>A page can load it with no build step</h2>
+            <p class="landing-lede">
+              The main bundle is self-contained browser ESM with no imports of
+              its own. A CDN can serve it straight to a script tag.
+            </p>
+            <p class="pkg-install">
+              import { interactiveTTest } from "https://esm.sh/@compstats/core";
+            </p>
+            <p class="landing-fine">
+              Every component returns a handle. getValues() gives back the
+              options that draw the same picture again, which is what this site
+              saves into a shareable link.
+            </p>
+          </section>
+
+          <footer class="landing-foot">
+            <a href="../">CompStatsLib</a>
+            <a href="https://github.com/compstatslib">GitHub</a>
+            <span>MIT license</span>
+          </footer>
+        </main>
+      </div>
+    </div>
+  </body>
+</html>

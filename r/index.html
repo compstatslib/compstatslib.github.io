@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/png" href="../src/assets/compstatslib-icon.png" />
+    <title>compstatslib — the R package | CompStatsLib</title>
+
+    <!-- This page has its own unfurl, so a link to it shares as itself and
+         not as the landing. The URLs are absolute, because an unfurler
+         resolves no relative path. -->
+    <meta
+      name="description"
+      content="compstatslib is an R package of interactive gadgets and plotting functions for statistical concepts in 2D and 3D. It runs in RStudio, and every gadget prints the call that reproduces its final view."
+    />
+    <link rel="canonical" href="https://compstatslib.github.io/r/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="CompStatsLib" />
+    <meta property="og:title" content="compstatslib — the R package" />
+    <meta
+      property="og:description"
+      content="Interactive gadgets and plotting functions for statistical concepts in 2D and 3D, for RStudio. Every gadget prints the call that reproduces its final view."
+    />
+    <meta property="og:url" content="https://compstatslib.github.io/r/" />
+    <meta property="og:image" content="https://compstatslib.github.io/og-card.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/styles/landing.css" />
+  </head>
+  <body>
+    <!-- A static page. It loads no JavaScript. -->
+    <div id="landing">
+      <header class="landing-bar">
+        <a class="landing-brand" href="../">
+          <img class="landing-mark" src="../src/assets/compstatslib-logo.png" alt="" />
+          <span class="landing-wordmark">CompStatsLib</span>
+        </a>
+      </header>
+
+      <div class="landing-scroll">
+        <main class="landing-wrap">
+          <section class="landing-hero">
+            <p class="landing-eyebrow">R package</p>
+            <h1 class="pkg-name">compstatslib</h1>
+            <p class="landing-lede">
+              Interactive gadgets and plotting functions for data sets and
+              statistical concepts, in two and three dimensions. It runs in
+              RStudio.
+            </p>
+
+            <p class="pkg-install">devtools::install_github("compstatslib/compstatslib")</p>
+            <p class="landing-fine">
+              The package is not on CRAN yet. Install the development version
+              from GitHub. It needs the devtools package.
+            </p>
+
+            <div class="pkg-links">
+              <a class="landing-btn primary" href="https://github.com/compstatslib/compstatslib"
+                >Source on GitHub</a
+              >
+              <a class="landing-btn ghost" href="../#/play">Try the tools in a browser</a>
+              <a class="landing-btn ghost" href="../ts/">The TS/JS package</a>
+            </div>
+          </section>
+
+          <section class="landing-strip">
+            <div class="landing-card">
+              <span class="landing-label">Your own data, in 3D</span>
+              <span class="landing-blurb">
+                Explore any data frame as a rotatable point cloud. Fit a
+                moderated regression and turn its surface to see how the
+                interaction twists it away from a plane.
+              </span>
+            </div>
+            <div class="landing-card">
+              <span class="landing-label">Fits you click in</span>
+              <span class="landing-blurb">
+                Add points with the mouse. The regression line, the logistic
+                curve, or the principal components redraw with every click,
+                beside their statistics.
+              </span>
+            </div>
+            <div class="landing-card">
+              <span class="landing-label">Concepts you can watch</span>
+              <span class="landing-blurb">
+                Sampling distributions, confidence intervals, t statistics, and
+                matrix inversion. These simulate a process instead of plotting
+                your data.
+              </span>
+            </div>
+          </section>
+
+          <section class="pkg-note">
+            <h2>An interactive session ends as one line of code</h2>
+            <p class="landing-lede">
+              Every gadget hands its final state back when you click Done. It
+              prints the plot call that reproduces the screen, viewing angle
+              included. Paste that line into a script, an Rmd, or a
+              figure-generating file.
+            </p>
+            <p class="pkg-install">
+              plot_moderation_3d(formula = y ~ x * z, data = moderation_data, z_rot = 125)
+            </p>
+          </section>
+
+          <footer class="landing-foot">
+            <a href="../">CompStatsLib</a>
+            <a href="https://github.com/compstatslib">GitHub</a>
+            <span>MIT license</span>
+          </footer>
+        </main>
+      </div>
+    </div>
+  </body>
+</html>

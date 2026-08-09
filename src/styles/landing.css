@@ -8,8 +8,20 @@
    the dev server shows an unstyled flash that the build does not have: check
    this page with `bun run preview`. */
 
+/* The bar is pinned and the rest scrolls under it, the same frame
+   Gallery.vue builds around its ShellBar, so the playground reads as the
+   next screen of this page and not as another site. */
+#landing {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
 #landing[hidden] {
   display: none;
+}
+.landing-scroll {
+  flex: 1;
+  overflow-y: auto;
 }
 
 .landing-bar {
@@ -25,10 +37,12 @@
   display: flex;
   align-items: center;
   gap: 9px;
+  text-decoration: none;
 }
+/* The same size ShellBar gives the same image. */
 .landing-mark {
-  height: 34px;
-  width: 34px;
+  height: 36px;
+  width: auto;
   display: block;
 }
 .landing-wordmark {
@@ -71,9 +85,11 @@
 
 /* The three doors (Q3). Each is a button over one line that says what that
    door costs, so the install commands stay on the front page. */
+/* minmax(0, 1fr), not 1fr: a command with no spaces in it cannot wrap, and
+   under plain 1fr its column grows and the three doors stop matching. */
 .landing-doors {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
   margin: 34px 0 0;
   max-width: 720px;
@@ -119,6 +135,7 @@
 .landing-gloss.cmd {
   font-family: var(--font-mono);
   font-size: var(--fs-xs);
+  overflow-wrap: anywhere;
   background: var(--fill-lite);
   border: 1px solid var(--line-soft);
   border-radius: 6px;
@@ -127,7 +144,7 @@
 .landing-fine {
   font-size: var(--fs-sm);
   color: var(--ink2);
-  margin: 16px 0 0;
+  margin: 20px 0 0;
 }
 
 /* The tool families (Q8). Illustration, not navigation: no pointer cursor
@@ -166,6 +183,8 @@
   color: var(--ink2);
   line-height: 1.4;
 }
+/* The teaser palette, copied from Gallery.vue so one drawing looks the same
+   on both screens. teasers.ts documents what each class means. */
 .landing-card .tz {
   stroke: var(--ink2);
   stroke-width: 1.4;
@@ -173,11 +192,17 @@
 }
 .landing-card .tza {
   stroke: var(--accent);
-  stroke-width: 1.7;
+  stroke-width: 1.6;
   fill: none;
 }
 .landing-card .tzd {
   fill: var(--ink2);
+}
+.landing-card .tzdash {
+  stroke: var(--ink2);
+  stroke-width: 1.2;
+  stroke-dasharray: 4 4;
+  fill: none;
 }
 .landing-card .tzf {
   fill: var(--accent);
@@ -186,6 +211,48 @@
 .landing-card .tzda {
   fill: var(--accent);
   opacity: 0.55;
+}
+
+/* The two package pages (r/index.html and ts/index.html). They reuse the
+   frame above and add these. */
+.pkg-name {
+  font-family: var(--font-mono);
+  font-size: 38px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  margin: 0 0 16px;
+}
+.pkg-install {
+  font-family: var(--font-mono);
+  font-size: var(--fs-md);
+  color: var(--ink);
+  background: var(--fill-lite);
+  border: 1px solid var(--line-soft);
+  border-radius: 8px;
+  padding: 12px 14px;
+  margin: 0 0 10px;
+  overflow-x: auto;
+  white-space: nowrap;
+}
+.pkg-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 28px 0 0;
+}
+.pkg-links .landing-btn {
+  width: auto;
+  padding: 11px 20px;
+}
+.pkg-note {
+  margin: 52px 0 0;
+  border-top: 1px solid var(--line-soft);
+  padding: 28px 0 0;
+}
+.pkg-note h2 {
+  font-size: var(--fs-xl);
+  font-weight: 600;
+  margin: 0 0 12px;
 }
 
 .landing-foot {

@@ -34,7 +34,9 @@
     <meta name="twitter:card" content="summary_large_image" />
 
     <!-- Linked here, not imported from main.ts, so the front door paints
-         before the bundle arrives. -->
+         before the bundle arrives. The two package pages link the same two
+         files, and they load no JavaScript at all. -->
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
     <link rel="stylesheet" href="/src/styles/landing.css" />
   </head>
   <body>
@@ -44,134 +46,122 @@
     <div id="landing" hidden>
       <header class="landing-bar">
         <span class="landing-brand">
-          <!-- The mark: the saddle surface of the GitHub organization
-               avatar, inline so it needs no second request. -->
-          <svg class="landing-mark" viewBox="0 0 60 60" aria-hidden="true">
-            <g fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round">
-              <path d="M6 20 C18 8, 42 8, 54 20" />
-              <path d="M6 30 C18 20, 42 20, 54 30" />
-              <path d="M6 40 C18 32, 42 32, 54 40" />
-            </g>
-            <g fill="none" stroke="var(--ink2)" stroke-width="1.4" stroke-linecap="round">
-              <path d="M14 14 C10 26, 10 38, 14 48" />
-              <path d="M30 11 C26 25, 26 39, 30 52" />
-              <path d="M46 14 C50 26, 50 38, 46 48" />
-            </g>
-          </svg>
+          <!-- The same mark the app's ShellBar shows, so it does not change
+               when a visitor crosses into the playground (user, 2026-08-09).
+               Vite hashes it and applies the relative base. -->
+          <img class="landing-mark" src="./src/assets/compstatslib-logo.png" alt="" />
           <span class="landing-wordmark">CompStatsLib</span>
         </span>
       </header>
 
-      <main class="landing-wrap">
-        <section class="landing-hero">
-          <p class="landing-eyebrow">compstatslib</p>
-          <h1>Interactive statistics for teaching and learning.</h1>
-          <p class="landing-lede">
-            Nine visualization tools for computational statistics. Bring your
-            own data, or start from a demo. Everything runs on your machine.
-          </p>
+      <!-- The bar stays and the page scrolls under it, the way Gallery.vue
+           holds its ShellBar (user, 2026-08-09), so crossing into the
+           playground moves nothing at the top of the screen. -->
+      <div class="landing-scroll">
+        <main class="landing-wrap">
+          <section class="landing-hero">
+            <h1>Interactive statistics for teaching and learning.</h1>
+            <p class="landing-lede">
+              Nine visualization tools for computational statistics. Bring your
+              own data, or start from a demo. Everything runs on your machine.
+            </p>
 
-          <!-- Three doors, and no other navigation (Q3, Q9). A door goes
-               where you install or run the thing; the footer goes to the
-               source. -->
-          <div class="landing-doors">
-            <span class="landing-door">
-              <a class="landing-btn primary" href="#/play">Online Playground</a>
-              <span class="landing-gloss">Runs in this browser. Nothing to install.</span>
-            </span>
-            <span class="landing-door">
-              <a
-                class="landing-btn ghost"
-                href="https://cran.r-project.org/package=compstatslib"
-                >R Package</a
-              >
-              <span class="landing-gloss cmd">install.packages("compstatslib")</span>
-            </span>
-            <span class="landing-door">
-              <a
-                class="landing-btn ghost"
-                href="https://www.npmjs.com/package/@compstats/core"
-                >TS/JS Package</a
-              >
-              <span class="landing-gloss cmd">bun add @compstats/core</span>
-            </span>
-          </div>
+            <!-- Three doors, and no other navigation (Q3, Q9). Each package
+                 door now opens its own page on this site (user, 2026-08-09),
+                 and that page carries the install command and the links out
+                 to npm, to CRAN, and to the source. -->
+            <div class="landing-doors">
+              <span class="landing-door">
+                <a class="landing-btn primary" href="#/play">Online Playground</a>
+                <span class="landing-gloss">Runs in this browser. Nothing to install.</span>
+              </span>
+              <span class="landing-door">
+                <a class="landing-btn ghost" href="./r/">R Package</a>
+                <span class="landing-gloss cmd">install_github("compstatslib/compstatslib")</span>
+              </span>
+              <span class="landing-door">
+                <a class="landing-btn ghost" href="./ts/">TS/JS Package</a>
+                <span class="landing-gloss cmd">bun add @compstats/core</span>
+              </span>
+            </div>
 
+          </section>
+
+          <!-- Illustration, not navigation (Q8): these three say what the
+               playground holds. They carry no link, no pointer cursor, and no
+               hover, so nothing invites a click that goes nowhere.
+
+               The names and the lines under them come from galleryGroups in
+               src/tools/registry.ts, and each drawing is the gallery teaser of
+               the first tool of that family, copied from src/tools/teasers.ts
+               (user, 2026-08-09). A static page cannot import either one, so a
+               test holds all three in step. -->
+          <section class="landing-strip">
+            <div class="landing-card">
+              <span class="landing-teaser">
+                <!-- t-test power -->
+                <svg viewBox="0 0 168 64" aria-hidden="true">
+                  <path d="M 84 57 L 84 29 C 88 21 92 16 96 16 C 110 16 110 57 138 57 Z" class="tzf"/>
+                  <path d="M 20 57 C 48 57 48 16 62 16 C 76 16 76 57 104 57" class="tz"/>
+                  <path d="M 54 57 C 82 57 82 16 96 16 C 110 16 110 57 138 57" class="tzdash"/>
+                  <path d="M 84 12 L 84 57" class="tz"/>
+                </svg>
+              </span>
+              <span class="landing-label">Simulations</span>
+              <span class="landing-blurb">
+                explore concept by manipulating parameters — no data needed
+              </span>
+            </div>
+            <div class="landing-card">
+              <span class="landing-teaser">
+                <!-- Regression -->
+                <svg viewBox="0 0 168 64" aria-hidden="true">
+                  <path d="M 40 34 L 136 34" class="tzdash"/>
+                  <path d="M 88 12 L 88 56" class="tzdash"/>
+                  <path d="M 36 52 L 140 16" class="tza"/>
+                  <circle cx="44" cy="50" r="2.5" class="tzd"/><circle cx="58" cy="45" r="2.5" class="tzd"/>
+                  <circle cx="70" cy="44" r="2.5" class="tzd"/><circle cx="84" cy="37" r="2.5" class="tzd"/>
+                  <circle cx="98" cy="28" r="2.5" class="tzd"/><circle cx="112" cy="29" r="2.5" class="tzd"/>
+                  <circle cx="128" cy="18" r="2.5" class="tzd"/>
+                </svg>
+              </span>
+              <span class="landing-label">2D models</span>
+              <span class="landing-blurb">
+                create data by clicking on these plots, or bring your own data
+              </span>
+            </div>
+            <div class="landing-card">
+              <span class="landing-teaser">
+                <!-- 3D scatter -->
+                <svg viewBox="0 0 168 64" aria-hidden="true">
+                  <path d="M 68 8 L 132 8 L 132 44 L 68 44 Z" class="tzdash"/>
+                  <path d="M 50 16 L 114 16 L 114 52 L 50 52 Z" class="tz"/>
+                  <path d="M 50 16 L 68 8 M 114 16 L 132 8 M 114 52 L 132 44 M 50 52 L 68 44" class="tz"/>
+                  <circle cx="62" cy="44" r="2.5" class="tzd"/><circle cx="72" cy="38" r="2.5" class="tzd"/>
+                  <circle cx="80" cy="42" r="2.5" class="tzd"/><circle cx="86" cy="30" r="2.5" class="tzd"/>
+                  <circle cx="94" cy="34" r="2.5" class="tzd"/><circle cx="100" cy="22" r="2.5" class="tzd"/>
+                  <circle cx="108" cy="28" r="2.5" class="tzd"/><circle cx="116" cy="18" r="2.5" class="tzd"/>
+                  <circle cx="124" cy="24" r="2.5" class="tzd"/>
+                </svg>
+              </span>
+              <span class="landing-label">3D models</span>
+              <span class="landing-blurb">use demo data, or bring your own data</span>
+            </div>
+          </section>
+
+          <!-- Under the cards, not under the doors (user, 2026-08-09): it
+               closes the page instead of interrupting the choice. -->
           <p class="landing-fine">
             MIT licensed. All three are open source, and all three share one
             statistics core.
           </p>
-        </section>
 
-        <!-- Illustration, not navigation (Q8): these three say what the
-             playground holds. They carry no link, no pointer cursor, and no
-             hover, so nothing invites a click that goes nowhere. The names
-             and the lines under them come from galleryGroups in
-             src/tools/registry.ts, and a test holds them in step with it. -->
-        <section class="landing-strip">
-          <div class="landing-card">
-            <span class="landing-teaser">
-              <svg viewBox="0 0 180 78" aria-hidden="true">
-                <path class="tzf" d="M20 66 C50 66, 52 20, 90 20 C128 20, 130 66, 160 66 Z" />
-                <path class="tz" d="M20 66 C50 66, 52 20, 90 20 C128 20, 130 66, 160 66" />
-                <circle class="tzda" cx="64" cy="64" r="3" />
-                <circle class="tzda" cx="72" cy="60" r="3" />
-                <circle class="tzda" cx="86" cy="55" r="3" />
-                <circle class="tzda" cx="97" cy="61" r="3" />
-                <circle class="tzda" cx="110" cy="64" r="3" />
-                <path class="tz" d="M14 70 H166" />
-              </svg>
-            </span>
-            <span class="landing-label">Simulations</span>
-            <span class="landing-blurb">
-              explore concept by manipulating parameters — no data needed
-            </span>
-          </div>
-          <div class="landing-card">
-            <span class="landing-teaser">
-              <svg viewBox="0 0 180 78" aria-hidden="true">
-                <path class="tz" d="M22 70 H166 M22 70 V10" />
-                <circle class="tzd" cx="44" cy="58" r="3" />
-                <circle class="tzd" cx="62" cy="52" r="3" />
-                <circle class="tzd" cx="78" cy="46" r="3" />
-                <circle class="tzd" cx="88" cy="55" r="3" />
-                <circle class="tzd" cx="96" cy="42" r="3" />
-                <circle class="tzd" cx="114" cy="30" r="3" />
-                <circle class="tzd" cx="120" cy="40" r="3" />
-                <circle class="tzd" cx="134" cy="26" r="3" />
-                <path class="tza" d="M36 62 L150 22" />
-              </svg>
-            </span>
-            <span class="landing-label">2D models</span>
-            <span class="landing-blurb">
-              create data by clicking on these plots, or bring your own data
-            </span>
-          </div>
-          <div class="landing-card">
-            <span class="landing-teaser">
-              <svg viewBox="0 0 180 78" aria-hidden="true">
-                <g class="tz">
-                  <path d="M24 40 C60 16, 120 16, 156 40" />
-                  <path d="M24 50 C60 28, 120 28, 156 50" />
-                  <path d="M24 60 C60 40, 120 40, 156 60" />
-                </g>
-                <g class="tza">
-                  <path d="M46 24 C38 40, 38 52, 46 66" />
-                  <path d="M90 17 C82 36, 82 50, 90 70" />
-                  <path d="M134 24 C142 40, 142 52, 134 66" />
-                </g>
-              </svg>
-            </span>
-            <span class="landing-label">3D models</span>
-            <span class="landing-blurb">use demo data, or bring your own data</span>
-          </div>
-        </section>
-
-        <footer class="landing-foot">
-          <a href="https://github.com/compstatslib">GitHub</a>
-          <span>MIT license</span>
-        </footer>
-      </main>
+          <footer class="landing-foot">
+            <a href="https://github.com/compstatslib">GitHub</a>
+            <span>MIT license</span>
+          </footer>
+        </main>
+      </div>
     </div>
 
     <div id="app"></div>
