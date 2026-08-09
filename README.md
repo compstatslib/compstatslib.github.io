@@ -60,6 +60,12 @@ A push to `main` builds the site and serves it at
 `.github/workflows/pages.yml`. It runs the tests and the build, then hands
 `dist/` to GitHub Pages as an artifact.
 
+The same workflow runs on a pull request, but it stops after the tests and the
+build. A pull request never reaches the live site.
+
+The tests run under happy-dom, not a browser, so no job covers a second
+browser. Check a browser API by hand before you merge it.
+
 The build never enters git history. `dist/` stays in `.gitignore`, and there is
 no `gh-pages` branch: the Pages source is GitHub Actions. To deploy again
 without a commit, run the Pages workflow from the Actions tab.
