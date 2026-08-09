@@ -102,6 +102,9 @@ watch(() => props.height, draw);
   <section class="pca-card" :class="layout ?? 'stacked'">
     <div class="controls">
       <span class="readout">{{ card.options.value.points.length }} points</span>
+      <!-- The workbench hangs its exits here, under the last control
+           (PLAN-008 Q1). A notebook cell passes nothing. -->
+      <slot name="under-controls" />
     </div>
     <canvas ref="surface" class="surface clickable" @click="addPoint"></canvas>
     <div class="foot">

@@ -73,6 +73,9 @@ const slider = (event: Event): number => Number((event.target as HTMLInputElemen
         />
         <span class="readout">{{ card.options.value[field].toFixed(1) }}</span>
       </label>
+      <!-- The workbench hangs its exits here, under the last control
+           (PLAN-008 Q1). A notebook cell passes nothing. -->
+      <slot name="under-controls" />
     </div>
     <canvas ref="surface" class="surface"></canvas>
     <p v-if="error" class="error">{{ error }}</p>
