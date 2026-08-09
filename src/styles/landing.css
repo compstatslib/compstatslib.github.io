@@ -1,12 +1,10 @@
-/* The static front door (PLAN-007 slice 2). It is linked from the head of
-   index.html, not imported from main.ts, so it paints before the bundle.
+/* The three static pages (PLAN-007): the landing in index.html, and the two
+   package pages in r/ and ts/. Every one of them links this file and
+   tokens.css from its head, so all three paint before any JavaScript. The
+   package pages load no JavaScript at all.
 
-   It names only the tokens from tokens.css and its own `landing-` classes,
-   so it cannot collide with a component's styles. tokens.css rides in with
-   the bundle's stylesheet, which Vite also links from the head of the built
-   page. `bun run dev` injects that stylesheet through JavaScript instead, so
-   the dev server shows an unstyled flash that the build does not have: check
-   this page with `bun run preview`. */
+   It names only the tokens from tokens.css and its own `landing-` and `pkg-`
+   classes, so it cannot collide with a component's styles. */
 
 /* The bar is pinned and the rest scrolls under it, the same frame
    Gallery.vue builds around its ShellBar, so the playground reads as the
@@ -52,6 +50,34 @@
   line-height: 1.1;
   letter-spacing: -0.01em;
   color: var(--ink);
+}
+
+/* The three parts of the project, as tabs in the bar. The look comes from
+   the tab group in ShellBar.vue, so the bar keeps its shape when a visitor
+   crosses into the playground. The current page is a span, not a link. */
+.landing-tabs {
+  display: flex;
+  gap: 2px;
+  background: var(--fill-lite);
+  border-radius: 8px;
+  padding: 2px;
+}
+.landing-tab {
+  font-size: var(--fs-md);
+  color: var(--ink2);
+  border-radius: 6px;
+  padding: 4px 14px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.landing-tab:hover {
+  color: var(--ink);
+}
+.landing-tab.on {
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(30, 36, 42, 0.1);
 }
 
 .landing-wrap {
@@ -135,7 +161,7 @@
 .landing-gloss.cmd {
   font-family: var(--font-mono);
   font-size: var(--fs-xs);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   background: var(--fill-lite);
   border: 1px solid var(--line-soft);
   border-radius: 6px;
@@ -234,15 +260,34 @@
   overflow-x: auto;
   white-space: nowrap;
 }
-.pkg-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin: 28px 0 0;
+/* Links inside the prose. The bar and the footer style their own. */
+.landing-lede a,
+.landing-fine a,
+.pkg-list a {
+  color: var(--accent);
 }
-.pkg-links .landing-btn {
-  width: auto;
-  padding: 11px 20px;
+
+/* The function names under a card blurb. */
+.pkg-fn {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--ink2);
+  line-height: 1.5;
+  overflow-wrap: break-word;
+  margin-top: 2px;
+}
+.pkg-list {
+  margin: 0 0 16px;
+  padding-left: 20px;
+  color: var(--ink2);
+  max-width: 64ch;
+}
+.pkg-list li {
+  margin: 0 0 8px;
+}
+.pkg-list b {
+  color: var(--ink);
+  font-weight: 600;
 }
 .pkg-note {
   margin: 52px 0 0;

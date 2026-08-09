@@ -38,6 +38,13 @@
           <img class="landing-mark" src="../src/assets/compstatslib-logo.png" alt="" />
           <span class="landing-wordmark">CompStatsLib</span>
         </a>
+        <!-- The three parts of the project. The one you are reading is a
+             span, not a link, and it reads as the tab you are on. -->
+        <nav class="landing-tabs">
+          <a class="landing-tab" href="../#/play">Playground</a>
+          <span class="landing-tab on" aria-current="page">R package</span>
+          <a class="landing-tab" href="../ts/">TS/JS package</a>
+        </nav>
       </header>
 
       <div class="landing-scroll">
@@ -50,20 +57,20 @@
               statistical concepts, in two and three dimensions. It runs in
               RStudio.
             </p>
-
-            <p class="pkg-install">devtools::install_github("compstatslib/compstatslib")</p>
-            <p class="landing-fine">
-              The package is not on CRAN yet. Install the development version
-              from GitHub. It needs the devtools package.
+            <p class="landing-lede">
+              Part of it works on your own data. The rest simulates a concept
+              instead of plotting your data, for class demonstrations, homework,
+              and self-study.
             </p>
 
-            <div class="pkg-links">
-              <a class="landing-btn primary" href="https://github.com/compstatslib/compstatslib"
-                >Source on GitHub</a
-              >
-              <a class="landing-btn ghost" href="../#/play">Try the tools in a browser</a>
-              <a class="landing-btn ghost" href="../ts/">The TS/JS package</a>
-            </div>
+            <p class="pkg-install">install.packages("compstatslib")</p>
+            <p class="landing-fine">
+              The package is on
+              <a href="https://cran.r-project.org/package=compstatslib">CRAN</a>. For the
+              development version, run
+              devtools::install_github("compstatslib/compstatslib"). The
+              <a href="https://github.com/compstatslib/compstatslib">source is on GitHub</a>.
+            </p>
           </section>
 
           <section class="landing-strip">
@@ -74,6 +81,10 @@
                 moderated regression and turn its surface to see how the
                 interaction twists it away from a plane.
               </span>
+              <span class="pkg-fn">
+                interactive_scatter3d() · plot_scatter3d() ·
+                interactive_moderation_3d() · plot_moderation_3d()
+              </span>
             </div>
             <div class="landing-card">
               <span class="landing-label">Fits you click in</span>
@@ -81,6 +92,10 @@
                 Add points with the mouse. The regression line, the logistic
                 curve, or the principal components redraw with every click,
                 beside their statistics.
+              </span>
+              <span class="pkg-fn">
+                interactive_regression() · interactive_logit() ·
+                interactive_pca() · and a plot_*() for each
               </span>
             </div>
             <div class="landing-card">
@@ -90,7 +105,39 @@
                 matrix inversion. These simulate a process instead of plotting
                 your data.
               </span>
+              <span class="pkg-fn">
+                interactive_t_test() · interactive_sampling() ·
+                plot_sample_ci() · interactive_matrix_inverse()
+              </span>
             </div>
+          </section>
+
+          <section class="pkg-note">
+            <h2>Three kinds of function</h2>
+            <p class="landing-lede">
+              The families above group the functions by what they are for.
+              Inside each family the same three kinds appear.
+            </p>
+            <ul class="pkg-list">
+              <li>
+                <b>Interactive functions</b> let you drive a visualization with the
+                mouse or the keyboard.
+              </li>
+              <li>
+                <b>Plot functions</b> draw data, a distribution, or a concept. Most
+                are the non-interactive counterpart of an interactive function.
+              </li>
+              <li>
+                <b>Code functions</b> stand as examples to read. They run, but the
+                value is in the code, as in machine_precision().
+              </li>
+            </ul>
+            <p class="landing-fine">
+              The 2D fits are sized for small data. plot_regression() draws in a
+              fixed window, and plot_pca() expects two columns named x and y.
+              The 3D functions take any data frame, with control over the axes,
+              the color mapping, the aspect ratio, and the camera.
+            </p>
           </section>
 
           <section class="pkg-note">
@@ -104,11 +151,39 @@
             <p class="pkg-install">
               plot_moderation_3d(formula = y ~ x * z, data = moderation_data, z_rot = 125)
             </p>
+            <p class="landing-fine">
+              A gadget that collects points returns a data frame. A gadget that
+              collects settings returns a named list, ready for do.call(). A
+              result you would not retype rides along as an attribute, such as
+              the prcomp() fit from interactive_pca() or the accumulated draws
+              from interactive_sampling().
+            </p>
+          </section>
+
+          <section class="pkg-note">
+            <h2>Where the 3D work is going</h2>
+            <p class="landing-lede">
+              The 3D visualizations are the part of the package meant to grow
+              past the classroom, toward figures good enough for textbooks and
+              manuscripts. They are not there yet.
+              <a
+                href="https://github.com/compstatslib/compstatslib/blob/main/docs/future-work.md"
+                >The future-work notes</a
+              >
+              list the gaps.
+            </p>
+            <p class="landing-fine">
+              Soumya Ray maintains the package. Daniele Melotti is a co-author.
+              Several of the plotting and interactive functions grew out of work
+              he did as a student under Soumya Ray's supervision. Issues and
+              pull requests are welcome.
+            </p>
           </section>
 
           <footer class="landing-foot">
             <a href="../">CompStatsLib</a>
-            <a href="https://github.com/compstatslib">GitHub</a>
+            <a href="https://cran.r-project.org/package=compstatslib">CRAN</a>
+            <a href="https://github.com/compstatslib/compstatslib">Source</a>
             <span>MIT license</span>
           </footer>
         </main>

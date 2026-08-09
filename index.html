@@ -52,6 +52,14 @@
           <img class="landing-mark" src="./src/assets/compstatslib-logo.png" alt="" />
           <span class="landing-wordmark">CompStatsLib</span>
         </span>
+        <!-- The three parts of the project (user, 2026-08-09). This page is
+             none of them, so all three are live links here. Each package page
+             shows its own tab as a span instead. -->
+        <nav class="landing-tabs">
+          <a class="landing-tab" href="#/play">Playground</a>
+          <a class="landing-tab" href="./r/">R package</a>
+          <a class="landing-tab" href="./ts/">TS/JS package</a>
+        </nav>
       </header>
 
       <!-- The bar stays and the page scrolls under it, the way Gallery.vue
@@ -77,7 +85,7 @@
               </span>
               <span class="landing-door">
                 <a class="landing-btn ghost" href="./r/">R Package</a>
-                <span class="landing-gloss cmd">install_github("compstatslib/compstatslib")</span>
+                <span class="landing-gloss cmd">install.packages(<wbr />"compstatslib")</span>
               </span>
               <span class="landing-door">
                 <a class="landing-btn ghost" href="./ts/">TS/JS Package</a>

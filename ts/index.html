@@ -38,6 +38,13 @@
           <img class="landing-mark" src="../src/assets/compstatslib-logo.png" alt="" />
           <span class="landing-wordmark">CompStatsLib</span>
         </a>
+        <!-- The three parts of the project. The one you are reading is a
+             span, not a link, and it reads as the tab you are on. -->
+        <nav class="landing-tabs">
+          <a class="landing-tab" href="../#/play">Playground</a>
+          <a class="landing-tab" href="../r/">R package</a>
+          <span class="landing-tab on" aria-current="page">TS/JS package</span>
+        </nav>
       </header>
 
       <div class="landing-scroll">
@@ -54,18 +61,10 @@
             <p class="landing-fine">
               npm install @compstats/core works the same way. The install is
               small, because the package brings nothing with it. Plotly is an
-              optional peer, and only the 3D functions need it.
+              optional peer, and only the 3D functions need it. The package sits
+              on <a href="https://www.npmjs.com/package/@compstats/core">npm</a>, and the
+              <a href="https://github.com/compstatslib/compstatslib-ts">source is on GitHub</a>.
             </p>
-
-            <div class="pkg-links">
-              <a class="landing-btn primary" href="https://www.npmjs.com/package/@compstats/core"
-                >The package on npm</a
-              >
-              <a class="landing-btn ghost" href="https://github.com/compstatslib/compstatslib-ts"
-                >Source on GitHub</a
-              >
-              <a class="landing-btn ghost" href="../#/play">See it running</a>
-            </div>
           </section>
 
           <section class="landing-strip">
@@ -76,6 +75,9 @@
                 plot function draws on a target you give it. An interactive
                 component owns the input and redraws on every click.
               </span>
+              <span class="pkg-fn">
+                linearRegression() · plotRegression() · interactiveRegression()
+              </span>
             </div>
             <div class="landing-card">
               <span class="landing-label">2D on a canvas, 3D on demand</span>
@@ -84,6 +86,9 @@
                 separate entry point, so a page that shows only 2D never
                 downloads Plotly.
               </span>
+              <span class="pkg-fn">
+                import { interactiveScatter3d } from "@compstats/core/3d"
+              </span>
             </div>
             <div class="landing-card">
               <span class="landing-label">The statistics base R gives away</span>
@@ -91,6 +96,9 @@
                 JavaScript has no statistics standard library, so the port wrote
                 one: descriptives, the t distribution, seeded samplers, density,
                 and small linear algebra. Each follows its R counterpart.
+              </span>
+              <span class="pkg-fn">
+                quantile() · dt() · rnorm() · kernelDensity() · invertMatrix()
               </span>
             </div>
           </section>
@@ -113,7 +121,8 @@
 
           <footer class="landing-foot">
             <a href="../">CompStatsLib</a>
-            <a href="https://github.com/compstatslib">GitHub</a>
+            <a href="https://www.npmjs.com/package/@compstats/core">npm</a>
+            <a href="https://github.com/compstatslib/compstatslib-ts">Source</a>
             <span>MIT license</span>
           </footer>
         </main>

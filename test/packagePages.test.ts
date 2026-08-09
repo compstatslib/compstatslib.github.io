@@ -7,14 +7,21 @@ const PAGES = [
   {
     dir: "r",
     name: "compstatslib",
-    install: 'devtools::install_github("compstatslib/compstatslib")',
-    source: "https://github.com/compstatslib/compstatslib",
+    install: 'install.packages("compstatslib")',
+    // Where it is published, then where its source lives.
+    links: [
+      "https://cran.r-project.org/package=compstatslib",
+      "https://github.com/compstatslib/compstatslib",
+    ],
   },
   {
     dir: "ts",
     name: "@compstats/core",
     install: "bun add @compstats/core",
-    source: "https://www.npmjs.com/package/@compstats/core",
+    links: [
+      "https://www.npmjs.com/package/@compstats/core",
+      "https://github.com/compstatslib/compstatslib-ts",
+    ],
   },
 ] as const;
 
@@ -56,7 +63,7 @@ for (const page of pages) {
     const flat = page.html.replace(/\s+/g, " ");
     expect(flat).toContain(page.name);
     expect(flat).toContain(page.install);
-    expect(flat).toContain(page.source);
+    for (const link of page.links) expect(flat).toContain(link);
   });
 
   test(`the ${page.dir} page leads back to the site and into the playground`, () => {
