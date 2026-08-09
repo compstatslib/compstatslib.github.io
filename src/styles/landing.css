@@ -52,32 +52,35 @@
   color: var(--ink);
 }
 
-/* The three parts of the project, as tabs in the bar. The look comes from
-   the tab group in ShellBar.vue, so the bar keeps its shape when a visitor
-   crosses into the playground. The current page is a span, not a link. */
-.landing-tabs {
+/* The three parts of the project, as plain links in the bar (Q19).
+   ShellBar.vue uses these same classes, so the site nav is written once and
+   the four bars cannot drift. A test holds the labels and the targets.
+
+   Plain links, not a pill group: the pill group means one thing only, the
+   Gallery and Notebook modes inside the playground. Two levels of navigation
+   need two shapes, or neither one says which level it is.
+
+   The current link is a span, not an <a>. It reads as current, not as
+   disabled: full ink and bold, because gray text on a bar reads as broken. */
+.site-nav {
   display: flex;
-  gap: 2px;
-  background: var(--fill-lite);
-  border-radius: 8px;
-  padding: 2px;
+  align-items: center;
+  gap: 8px;
 }
-.landing-tab {
+.site-link {
   font-size: var(--fs-md);
   color: var(--ink2);
-  border-radius: 6px;
-  padding: 4px 14px;
   text-decoration: none;
+  padding: 4px 10px;
+  border-radius: 6px;
   white-space: nowrap;
 }
-.landing-tab:hover {
+.site-link:hover {
   color: var(--ink);
 }
-.landing-tab.on {
-  background: var(--surface);
+.site-link.on {
   color: var(--ink);
   font-weight: 600;
-  box-shadow: 0 1px 2px rgba(30, 36, 42, 0.1);
 }
 
 .landing-wrap {
@@ -321,5 +324,11 @@
   }
   .landing-hero h1 {
     font-size: 32px;
+  }
+  /* On a narrow screen the bar keeps the current section and the playground
+     link. The two package links drop out, because the workbench bar also
+     carries a tool name and a menu. The footer still holds them. */
+  .site-link.pkg:not(.on) {
+    display: none;
   }
 }

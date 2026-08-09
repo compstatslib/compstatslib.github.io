@@ -24,21 +24,32 @@ const go = inject(GoKey)!;
       <img class="mark" :src="logoUrl" alt="" />
       <span class="wordmark">CompStatsLib</span>
     </button>
-    <nav class="tabs">
-      <button
-        class="tab"
-        :class="{ on: active === 'gallery' }"
-        @click="go({ view: 'gallery' })"
-      >
-        Gallery
-      </button>
-      <button
-        class="tab"
-        :class="{ on: active === 'notebook' }"
-        @click="go({ view: 'notebook' })"
-      >
-        Notebook
-      </button>
+    <!-- The three parts of the project (PLAN-007 Q19), the same nav the
+         static pages draw. Playground is where you are, so it is a span. The
+         two modes of the playground sit inside it, in its own position, so
+         the toggle reads as belonging to this section and not to the site.
+         The `site-nav` and `site-link` classes live in landing.css, which
+         every page links, so the four bars cannot drift. -->
+    <nav class="site-nav">
+      <span class="site-link on" aria-current="page">Playground</span>
+      <span class="tabs">
+        <button
+          class="tab"
+          :class="{ on: active === 'gallery' }"
+          @click="go({ view: 'gallery' })"
+        >
+          Gallery
+        </button>
+        <button
+          class="tab"
+          :class="{ on: active === 'notebook' }"
+          @click="go({ view: 'notebook' })"
+        >
+          Notebook
+        </button>
+      </span>
+      <a class="site-link pkg" href="./r/">R package</a>
+      <a class="site-link pkg" href="./ts/">TS/JS package</a>
     </nav>
     <slot />
   </header>
@@ -77,7 +88,7 @@ const go = inject(GoKey)!;
   color: var(--ink);
 }
 .tabs {
-  display: flex;
+  display: inline-flex;
   gap: 2px;
   background: var(--fill-lite);
   border-radius: 8px;
