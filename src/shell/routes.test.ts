@@ -2,14 +2,15 @@ import { expect, test } from "bun:test";
 import { formatRoute, parseRoute } from "./routes";
 
 test("the three routes format as the decided hashes", () => {
-  expect(formatRoute({ view: "gallery" })).toBe("#/tools");
-  expect(formatRoute({ view: "tool", tool: "tTest" })).toBe("#/tools/tTest");
+  expect(formatRoute({ view: "gallery" })).toBe("#/play");
+  expect(formatRoute({ view: "tool", tool: "tTest" })).toBe("#/play/tTest");
   expect(formatRoute({ view: "notebook" })).toBe("#/notebook");
 });
 
 test("parseRoute reads the three routes back", () => {
-  expect(parseRoute("#/tools")).toEqual({ view: "gallery" });
-  expect(parseRoute("#/tools/moderation3d")).toEqual({
+  expect(parseRoute("#/play")).toEqual({ view: "gallery" });
+  expect(parseRoute("#/play/tTest")).toEqual({ view: "tool", tool: "tTest" });
+  expect(parseRoute("#/play/moderation3d")).toEqual({
     view: "tool",
     tool: "moderation3d",
   });
@@ -17,11 +18,11 @@ test("parseRoute reads the three routes back", () => {
 });
 
 test("parseRoute accepts every registered tool id", () => {
-  expect(parseRoute("#/tools/matrixInverse")).toEqual({
+  expect(parseRoute("#/play/matrixInverse")).toEqual({
     view: "tool",
     tool: "matrixInverse",
   });
-  expect(parseRoute("#/tools/scatter3d")).toEqual({
+  expect(parseRoute("#/play/scatter3d")).toEqual({
     view: "tool",
     tool: "scatter3d",
   });
@@ -32,8 +33,8 @@ test("unknown hashes and unknown tool ids land on the gallery", () => {
   expect(parseRoute("#")).toEqual({ view: "gallery" });
   expect(parseRoute("#/")).toEqual({ view: "gallery" });
   expect(parseRoute("#/nowhere")).toEqual({ view: "gallery" });
-  expect(parseRoute("#/tools/no-such-tool")).toEqual({ view: "gallery" });
-  expect(parseRoute("#/tools/moderation3d/extra")).toEqual({ view: "gallery" });
+  expect(parseRoute("#/play/no-such-tool")).toEqual({ view: "gallery" });
+  expect(parseRoute("#/play/moderation3d/extra")).toEqual({ view: "gallery" });
 });
 
 test("formatRoute and parseRoute round-trip", () => {
@@ -47,8 +48,8 @@ test("formatRoute and parseRoute round-trip", () => {
 });
 
 test("a retired tool id deep-links to the tool that absorbed it", () => {
-  expect(parseRoute("#/tools/pcaSandbox")).toEqual({ view: "tool", tool: "pca" });
-  expect(parseRoute("#/tools/logitSandbox")).toEqual({
+  expect(parseRoute("#/play/pcaSandbox")).toEqual({ view: "tool", tool: "pca" });
+  expect(parseRoute("#/play/logitSandbox")).toEqual({
     view: "tool",
     tool: "logit",
   });

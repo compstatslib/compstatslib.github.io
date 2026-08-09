@@ -20,7 +20,7 @@ const go = inject(GoKey)!;
   <header class="shellbar">
     <button class="brand" title="Back to the gallery" @click="go({ view: 'gallery' })">
       <img class="mark" :src="logoUrl" alt="" />
-      <span class="wordmark">CompStats</span>
+      <span class="wordmark">CompStatsLib</span>
     </button>
     <nav class="tabs">
       <button

@@ -22,7 +22,7 @@ test("the initial route comes from the location hash", () => {
   expect(createViewState(fakeLocation("#/notebook")).route.value).toEqual({
     view: "notebook",
   });
-  expect(createViewState(fakeLocation("#/tools/tTest")).route.value).toEqual({
+  expect(createViewState(fakeLocation("#/play/tTest")).route.value).toEqual({
     view: "tool",
     tool: "tTest",
   });
@@ -30,22 +30,22 @@ test("the initial route comes from the location hash", () => {
 });
 
 test("go() updates the route and writes the hash", () => {
-  const loc = fakeLocation("#/tools");
+  const loc = fakeLocation("#/play");
   const state = createViewState(loc);
   state.go({ view: "tool", tool: "moderation3d" });
   expect(state.route.value).toEqual({ view: "tool", tool: "moderation3d" });
-  expect(loc.hash).toBe("#/tools/moderation3d");
+  expect(loc.hash).toBe("#/play/moderation3d");
 });
 
 test("an outside hash change (back button, typed URL) updates the route", () => {
-  const loc = fakeLocation("#/tools");
+  const loc = fakeLocation("#/play");
   const state = createViewState(loc);
   loc.setHash("#/notebook");
   expect(state.route.value).toEqual({ view: "notebook" });
 });
 
 test("an unknown outside hash lands on the gallery", () => {
-  const loc = fakeLocation("#/tools");
+  const loc = fakeLocation("#/play");
   const state = createViewState(loc);
   loc.setHash("#/bogus/route");
   expect(state.route.value).toEqual({ view: "gallery" });
@@ -67,14 +67,14 @@ test("the first visit lands on the gallery (Q2)", () => {
 
 test("a later visit opens at the last point, tool views included (Q2/Q8)", () => {
   const loc = fakeLocation("");
-  const prefs = fakePrefs({ "compstats.lastRoute": "#/tools/sampling" });
+  const prefs = fakePrefs({ "compstats.lastRoute": "#/play/sampling" });
   const state = createViewState(loc, prefs);
   expect(state.route.value).toEqual({ view: "tool", tool: "sampling" });
 });
 
 test("an explicit hash in the URL wins over the remembered route", () => {
   const loc = fakeLocation("#/notebook");
-  const prefs = fakePrefs({ "compstats.lastRoute": "#/tools/sampling" });
+  const prefs = fakePrefs({ "compstats.lastRoute": "#/play/sampling" });
   const state = createViewState(loc, prefs);
   expect(state.route.value).toEqual({ view: "notebook" });
 });
@@ -84,7 +84,7 @@ test("every navigation is remembered for the next visit", () => {
   const prefs = fakePrefs();
   const state = createViewState(loc, prefs);
   state.go({ view: "tool", tool: "pca" });
-  expect(prefs.getItem("compstats.lastRoute")).toBe("#/tools/pca");
+  expect(prefs.getItem("compstats.lastRoute")).toBe("#/play/pca");
   loc.setHash("#/notebook");
   expect(prefs.getItem("compstats.lastRoute")).toBe("#/notebook");
 });
