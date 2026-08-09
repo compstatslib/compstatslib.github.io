@@ -1,22 +1,24 @@
 <script setup lang="ts">
-// One tool, full attention (PLAN-003 slice 4). The note and the dataviz
-// present as one fused unit; underneath they are two standard cells in
-// this tool's hidden scratch (Q13). Data lives in a left panel (Q18): the
-// single slot (Q15), the demo list that is one click at first open (Q18g),
-// the column pickers, and the edited notice with its reset. A load
-// replaces the plot's points and records the origin; the card itself only
-// edits points. The right column holds the card's controls (layout
-// "beside", Q5) and the "Add to notebook…" exit; "Save as file…" waits in
-// the quiet ··· menu (Q11). Leaving loses nothing: the scratch persists
-// per tool (Q3/Q12).
-import { computed, nextTick, onMounted, ref, watch } from "vue";
-import type { ProjectEntry } from "../data/projects";
+// One tool, full attention (PLAN-003 slice 4). The page carries three
+// things: the graphic, its data, and its settings. Prose belongs to a
+// notebook, so the tool page has no note (PLAN-008 slice 1). The tool is a
+// one-off instrument: everything here lives in memory, and a page change
+// loses it. Only "Add to notebook…" writes (PLAN-008 slice 2). Data lives
+// in a left panel (Q18): the single slot (Q15), the demo list that is one
+// click at first open (Q18g), the column pickers, and the edited notice
+// with its reset. A load replaces the plot's points and records the origin;
+// the card itself only edits points. The right column holds the card's
+// controls (layout "beside", Q5), and under them the two exits, "Save as
+// PDF" and "Add to notebook…" (PLAN-008 Q1). "Save as file…" waits in the
+// quiet ··· menu (Q11).
+import { computed, onMounted, ref } from "vue";
 import { createWorkspace, type StoredDataset, type Workspace } from "../data/workspace";
 import { createImportFlow } from "../data/importFlow";
-import { createPersistenceGuard } from "../data/persistence";
 import { demoDatasets, type DemoDataset } from "../data/demos";
+import { StorageConsentKey } from "../data/persistence";
 import { projectFileName, serializeProject } from "../data/projectFile";
-import { renderMarkdown } from "../notebook/markdown";
+import { SwitcherKey } from "../data/useProjects";
+import { imagePdf, pdfFileName } from "../tools/pdf";
 import { addScratchToNotebook, createToolScratch } from "../tools/scratch";
 import {
   defaultLoadColumns,
@@ -32,17 +34,17 @@ import { TOOL_CARDS } from "./toolCards";
 import ShellBar from "./ShellBar.vue";
 import ImportDialog from "./ImportDialog.vue";
 
-const props = defineProps<{
-  toolId: ToolId;
-  /** The open notebook, the target of "Add to notebook…". */
-  project?: ProjectEntry;
-}>();
+const props = defineProps<{ toolId: ToolId }>();
 
 const go = inject(GoKey)!;
+// "Add to notebook…" is the one write this page makes, so it holds the two
+// things a write needs: the notebook to write to, made on demand, and the
+// reader's answer about durable storage (PLAN-008 Q2).
+const switcher = inject(SwitcherKey)!;
+const consent = inject(StorageConsentKey)!;
 const tool = getTool(props.toolId);
 const card = TOOL_CARDS[props.toolId];
 const scratch = createToolScratch(props.toolId);
-const ensurePersisted = createPersistenceGuard();
 
 // The left Data panel serves every data-capable tool (Q18f): the 2D models
 // load points through it, the 3D tools keep their live binding in it.
@@ -52,13 +54,12 @@ const hasDataPanel = is2d || tool.needsDataset;
 const ready = ref(false);
 onMounted(async () => {
   await scratch.load();
-  // A tool that needs data opens alive on its default demo (Q17b). The seed
-  // stays in memory: a visited tool is not work, so no DB and no resume
-  // badge until a real change (Q12).
+  // A tool that needs data opens alive on its default demo (Q17b). Nothing
+  // is written either way now, so the demo loads like any other dataset.
   if (tool.needsDataset && !scratch.dataset.value && tool.defaultDemo) {
     const demo = demoDatasets().find((entry) => entry.key === tool.defaultDemo);
     if (demo) {
-      scratch.seed({
+      await scratch.setDataset({
         id: crypto.randomUUID(),
         name: demo.name,
         source: "demo",
@@ -68,35 +69,8 @@ onMounted(async () => {
       });
     }
   }
-  noteDraft.value = scratch.note.value;
-  editingNote.value = false;
   ready.value = true;
 });
-
-// --- the note half of the fused unit -----------------------------------
-const editingNote = ref(false);
-const noteDraft = ref("");
-const noteArea = ref<HTMLTextAreaElement | null>(null);
-
-watch(editingNote, async (on) => {
-  if (on) {
-    await nextTick();
-    noteArea.value?.focus();
-  }
-});
-
-function openNote(): void {
-  noteDraft.value = scratch.note.value;
-  editingNote.value = true;
-}
-
-async function closeNote(): Promise<void> {
-  editingNote.value = false;
-  if (noteDraft.value !== scratch.note.value) {
-    void ensurePersisted();
-    await scratch.setNote(noteDraft.value);
-  }
-}
 
 // --- the data panel (Q15/Q18) ------------------------------------------
 // One way in, always visible: the demo list and the CSV upload stay at the
@@ -150,7 +124,6 @@ async function confirmPending(): Promise<void> {
 }
 
 async function loadDataset(dataset: StoredDataset, x?: string, y?: string): Promise<void> {
-  void ensurePersisted();
   await scratch.setDataset(dataset);
   if (!is2d) return;
   const current = scratch.analysis.value?.options as AnalysisOptions;
@@ -213,7 +186,6 @@ async function pickFile(event: Event): Promise<void> {
 async function commitUpload(): Promise<void> {
   importing.value = false;
   await guarded("load the uploaded file", async () => {
-    void ensurePersisted();
     await flow.commit();
   });
 }
@@ -247,7 +219,6 @@ async function reloadFromData(): Promise<void> {
 
 // --- the card ----------------------------------------------------------
 async function patchOptions(options: AnalysisOptions): Promise<void> {
-  void ensurePersisted();
   await scratch.patch({ options });
   // "Clear data" empties the plot and drops the origin (Q18); the loaded
   // dataset has nothing on the plot left, so the slot empties with it and
@@ -271,26 +242,110 @@ const cardShown = computed(
     !(tool.needsDataset && !scratch.dataset.value),
 );
 
-// --- the two exits (Q11/Q6) --------------------------------------------
+// --- the exits (PLAN-008 Q1) -------------------------------------------
+// They sit under the settings, in the card's slot, where the reader's eye
+// already is. "Save as file…" stays in the quiet ··· menu (Q11).
 const menuOpen = ref(false);
 const added = ref(false);
 
-function saveFile(): void {
-  menuOpen.value = false;
-  const blob = new Blob([serializeProject(scratch.buildFile())], {
-    type: "application/json",
-  });
+function download(blob: Blob, name: string): void {
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
   anchor.href = url;
-  anchor.download = projectFileName(tool.label);
+  anchor.download = name;
   anchor.click();
   URL.revokeObjectURL(url);
 }
 
+function saveFile(): void {
+  menuOpen.value = false;
+  download(
+    new Blob([serializeProject(scratch.buildFile())], {
+      type: "application/json",
+    }),
+    projectFileName(tool.label),
+  );
+}
+
+// --- "Save as PDF" (Q4/Q7) ---------------------------------------------
+// The page keeps nothing, so the file is what the reader takes away. A 2D
+// or simulation card draws on a plain canvas and gives up its pixels. A 3D
+// card hands its div to Plotly, which draws in WebGL: those pixels are gone
+// by the time we ask, so Plotly redraws the picture through `toImage`
+// (Q7). `PlotlyLike` does not declare that call, hence the cast.
+const plotBox = ref<HTMLElement | null>(null);
+const pdfError = ref<string | null>(null);
+const savingPdf = ref(false);
+
+interface PlotlyImages {
+  toImage(element: HTMLElement, options: { format: string }): Promise<string>;
+}
+
+/** The picture as RGBA rows, whatever drew it. */
+async function plotPixels(): Promise<ImageData> {
+  const box = plotBox.value;
+  if (box === null) throw new Error("The plot is not on the page.");
+
+  if (tool.group === "models3d") {
+    const surface = box.querySelector<HTMLElement>(".surface");
+    if (surface === null) throw new Error("The plot is not on the page.");
+    const { loadPlotly } = await import("@compstats/core/3d");
+    const plotly = (await loadPlotly()) as unknown as PlotlyImages;
+    // No size: Plotly then draws at the size of the plot on the page, so
+    // the file has no white band around the picture.
+    const url = await plotly.toImage(surface, { format: "png" });
+    const picture = new Image();
+    picture.src = url;
+    await picture.decode();
+    return paint(picture.naturalWidth, picture.naturalHeight, (context) =>
+      context.drawImage(picture, 0, 0),
+    );
+  }
+
+  const canvas = box.querySelector("canvas");
+  if (canvas === null) throw new Error("The plot is not on the page.");
+  const context = canvas.getContext("2d");
+  if (context === null) throw new Error("The plot has no pixels to read.");
+  return context.getImageData(0, 0, canvas.width, canvas.height);
+}
+
+/** Draw on an off-screen canvas, and read the pixels back. */
+function paint(
+  width: number,
+  height: number,
+  draw: (context: CanvasRenderingContext2D) => void,
+): ImageData {
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext("2d");
+  if (context === null) throw new Error("This browser has no 2D canvas.");
+  draw(context);
+  return context.getImageData(0, 0, width, height);
+}
+
+async function savePdf(): Promise<void> {
+  pdfError.value = null;
+  savingPdf.value = true;
+  try {
+    const pixels = await plotPixels();
+    const bytes = await imagePdf(pixels.data, pixels.width, pixels.height);
+    download(
+      new Blob([bytes as BlobPart], { type: "application/pdf" }),
+      pdfFileName(tool.label),
+    );
+  } catch (cause) {
+    pdfError.value = cause instanceof Error ? cause.message : String(cause);
+  } finally {
+    savingPdf.value = false;
+  }
+}
+
 async function addToNotebook(): Promise<void> {
-  if (!props.project || !scratch.analysis.value) return;
-  await addScratchToNotebook(scratch, createWorkspace(props.project.dbName));
+  if (!scratch.analysis.value) return;
+  const project = await switcher.ensureNotebook();
+  await consent.ask();
+  await addScratchToNotebook(scratch, createWorkspace(project.dbName));
   added.value = true;
   setTimeout(() => {
     added.value = false;
@@ -394,47 +449,41 @@ async function addToNotebook(): Promise<void> {
           </aside>
 
           <div class="main">
-            <div class="grid">
-              <div class="note">
-                <textarea
-                  v-if="editingNote"
-                  ref="noteArea"
-                  v-model="noteDraft"
-                  rows="2"
-                  placeholder="Write a note about this analysis — markdown works."
-                  @blur="closeNote"
-                ></textarea>
-                <div
-                  v-else-if="scratch.note.value.trim() !== ''"
-                  class="preview"
-                  @click="openNote"
-                  v-html="renderMarkdown(scratch.note.value)"
-                ></div>
-                <div v-else class="preview placeholder" @click="openNote">
-                  Add a note…
-                </div>
-              </div>
-              <p v-if="cardShown" class="pcap scap">Settings</p>
+            <div v-if="cardShown" class="grid">
+              <p class="pcap scap">Settings</p>
             </div>
 
             <div v-if="tool.needsDataset && !scratch.dataset.value" class="empty">
               <p>This tool needs data. Pick a demo dataset in the Data panel, or upload a CSV file.</p>
             </div>
 
-            <component
-              :is="card"
-              v-else-if="scratch.analysis.value"
-              layout="beside"
-              :frame="tool.needsDataset ? scratch.dataset.value?.frame : undefined"
-              :saved="scratch.analysis.value.options"
-              :height="520"
-              @change="patchOptions"
-            />
-
-            <div v-if="scratch.analysis.value" class="grid foot">
-              <span v-if="added" class="added">Added to your notebook.</span>
-              <span v-else></span>
-              <button class="primary" @click="addToNotebook">Add to notebook…</button>
+            <div v-else-if="scratch.analysis.value" ref="plotBox">
+              <component
+                :is="card"
+                layout="beside"
+                :frame="tool.needsDataset ? scratch.dataset.value?.frame : undefined"
+                :saved="scratch.analysis.value.options"
+                :height="520"
+                @change="patchOptions"
+              >
+                <!-- The exits, under the last control (Q1). -->
+                <template #under-controls>
+                  <div class="exits">
+                    <p class="warn">
+                      This page keeps nothing. Add the plot to a notebook to
+                      keep it.
+                    </p>
+                    <button class="action" :disabled="savingPdf" @click="savePdf">
+                      {{ savingPdf ? "Saving…" : "Save as PDF" }}
+                    </button>
+                    <button class="primary" @click="addToNotebook">
+                      Add to notebook…
+                    </button>
+                    <p v-if="added" class="added">Added to your notebook.</p>
+                    <p v-if="pdfError" class="pdferr">{{ pdfError }}</p>
+                  </div>
+                </template>
+              </component>
             </div>
           </div>
         </div>
@@ -566,31 +615,6 @@ async function addToNotebook(): Promise<void> {
   align-items: start;
   margin-bottom: 12px;
 }
-.grid.foot {
-  margin-top: 12px;
-  align-items: center;
-}
-.note textarea {
-  width: 100%;
-  font-family: var(--font-mono);
-  font-size: var(--fs-base);
-  line-height: 1.5;
-  color: var(--ink);
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  padding: 10px 12px;
-  resize: vertical;
-}
-.preview {
-  min-height: 24px;
-  cursor: text;
-  padding: 2px 0;
-}
-.preview.placeholder {
-  color: var(--ink2);
-  font-style: italic;
-}
 .datapanel {
   background: var(--surface);
   border: 1px solid var(--line);
@@ -608,8 +632,10 @@ async function addToNotebook(): Promise<void> {
   margin: 0 0 6px;
 }
 /* The controls caption sits level with the Data caption, whose panel
-   pushes its text down by border + padding. */
+   pushes its text down by border + padding, and over the card's controls
+   column, which is the grid's second track. */
 .scap {
+  grid-column: 2;
   margin-top: 11px;
 }
 .slot {
@@ -758,11 +784,35 @@ async function addToNotebook(): Promise<void> {
   text-align: center;
   color: var(--ink2);
 }
+/* The exits ride in the card's controls column (Q1), so they end the column
+   the reader was already reading. The rule separates them from the settings
+   above. */
+.exits {
+  border-top: 1px solid var(--line);
+  margin-top: 4px;
+  padding-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.exits .action,
+.exits .primary {
+  width: 100%;
+}
+.warn {
+  font-size: var(--fs-sm);
+  color: var(--ink2);
+  margin: 0;
+}
 .added {
-  font-size: var(--fs-md);
+  font-size: var(--fs-sm);
   color: var(--accent);
-  justify-self: end;
-  margin-right: 12px;
+  margin: 0;
+}
+.pdferr {
+  font-size: var(--fs-sm);
+  color: #b04a2f;
+  margin: 0;
 }
 .primary {
   font: inherit;
@@ -778,8 +828,8 @@ async function addToNotebook(): Promise<void> {
 .primary:hover {
   filter: brightness(1.08);
 }
-.grid.foot > span:first-child {
-  justify-self: end;
-  margin-right: 12px;
+.action:disabled {
+  color: var(--ink2);
+  cursor: default;
 }
 </style>

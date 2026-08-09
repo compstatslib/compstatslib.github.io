@@ -29,7 +29,6 @@ export interface AnalysisCell {
   readonly options: AnalysisOptions;
   /** Plot viewport height in pixels; the card's default when absent. */
   readonly height?: number;
-  readonly note?: string;
 }
 
 export type NotebookCell = TextCell | AnalysisCell;

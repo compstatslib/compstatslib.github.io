@@ -3,46 +3,25 @@
 // Q7 order — the zero-data tools greet a visitor who owns nothing yet.
 // No notebook vocabulary anywhere on this page (Q11).
 //
-// The cards read no state (Q12 reversed, user 2026-08-08). An "in progress"
-// note used to show for every tool with a scratch database. It went stale —
-// clearing the data inside a tool leaves the database in place — and it said
-// little for a simulation, where a moved slider is not work in progress.
-// Every card now carries the same ··· menu with "Start fresh", which resets
-// the tool whether or not anything was saved.
-import { inject, ref } from "vue";
-import { galleryGroups, type ToolId } from "../tools/registry";
+// The cards read no state, and they offer none (Q12 reversed, user
+// 2026-08-08; the menu removed by PLAN-008 Q4). An "in progress" note used
+// to show for every tool with a scratch database, and a ··· menu offered
+// "Start fresh". A tool now keeps nothing between visits, so there is no
+// saved work to report and none to discard. A card is a way in, and only
+// that.
+import { inject } from "vue";
+import { galleryGroups } from "../tools/registry";
 import { toolTeaser } from "../tools/teasers";
-import { deleteScratch } from "../tools/scratch";
 import { GoKey } from "../shell/viewState";
 import ShellBar from "./ShellBar.vue";
 
 const go = inject(GoKey)!;
-
-const menuFor = ref<ToolId | null>(null);
-const confirming = ref(false);
-
-function openMenu(tool: ToolId, event: Event): void {
-  event.stopPropagation();
-  confirming.value = false;
-  menuFor.value = menuFor.value === tool ? null : tool;
-}
-
-async function startFresh(tool: ToolId, event: Event): Promise<void> {
-  event.stopPropagation();
-  if (!confirming.value) {
-    confirming.value = true;
-    return;
-  }
-  await deleteScratch(tool);
-  menuFor.value = null;
-  confirming.value = false;
-}
 </script>
 
 <template>
   <div class="gallery">
     <ShellBar active="gallery" />
-    <div class="scroll" @click="menuFor = null">
+    <div class="scroll">
       <div class="wrap">
         <p class="intro">
           Nine visualization tools for computational statistics.
@@ -63,24 +42,8 @@ async function startFresh(tool: ToolId, event: Event): Promise<void> {
                 class="teaser"
                 v-html="toolTeaser(tool.id)"
               ></span>
-              <span class="row">
-                <span class="label">{{ tool.label }}</span>
-                <span
-                  class="dots"
-                  title="More"
-                  @click="openMenu(tool.id, $event)"
-                >···</span>
-              </span>
+              <span class="label">{{ tool.label }}</span>
               <span class="blurb">{{ tool.blurb }}</span>
-              <span v-if="menuFor === tool.id" class="menu">
-                <span
-                  class="menu-item"
-                  :class="{ danger: confirming }"
-                  @click="startFresh(tool.id, $event)"
-                >
-                  {{ confirming ? "Discard saved work?" : "Start fresh" }}
-                </span>
-              </span>
             </button>
           </div>
         </section>
@@ -126,7 +89,6 @@ async function startFresh(tool: ToolId, event: Event): Promise<void> {
   gap: 14px;
 }
 .card {
-  position: relative;
   font: inherit;
   text-align: left;
   display: flex;
@@ -179,58 +141,13 @@ async function startFresh(tool: ToolId, event: Event): Promise<void> {
   fill: var(--accent);
   opacity: 0.55;
 }
-.row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
 .label {
   font-weight: 600;
   font-size: var(--fs-lg);
-}
-.dots {
-  color: var(--line);
-  border-radius: 4px;
-  padding: 0 6px;
-  letter-spacing: 0.06em;
-}
-.card:hover .dots {
-  color: var(--ink2);
-}
-.dots:hover {
-  background: var(--fill-lite);
-  color: var(--ink);
 }
 .blurb {
   font-size: var(--fs-md);
   color: var(--ink2);
   line-height: 1.4;
-}
-.menu {
-  position: absolute;
-  right: 10px;
-  top: 34px;
-  z-index: 10;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.12);
-  padding: 4px;
-}
-.menu-item {
-  display: block;
-  font-size: var(--fs-md);
-  color: var(--ink2);
-  border-radius: 4px;
-  padding: 4px 10px;
-  white-space: nowrap;
-}
-.menu-item:hover {
-  background: var(--fill-lite);
-  color: var(--ink);
-}
-.menu-item.danger {
-  color: var(--error-ink);
-  background: var(--error-bg);
 }
 </style>

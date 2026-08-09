@@ -1,4 +1,8 @@
-# Build the app and serve it at https://compstatslib.github.io
+# Check the app, and serve it at https://compstatslib.github.io
+#
+# The build job runs on a pull request too, so a change is tested before it
+# reaches main. Only main deploys: the upload and the deploy job both skip on
+# a pull request.
 #
 # The build never enters git history. The Pages source is "GitHub Actions", so
 # this workflow uploads dist/ as an artifact and the Pages service deploys it.
@@ -9,6 +13,7 @@ name: Pages
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
 
 # deploy-pages needs these three. The token gets no more than it uses.
@@ -16,12 +21,6 @@ permissions:
   contents: read
   pages: write
   id-token: write
-
-# One deploy at a time. A queued run waits instead of cancelling, so the last
-# push always reaches the live site.
-concurrency:
-  group: pages
-  cancel-in-progress: false
 
 jobs:
   build:
@@ -44,13 +43,23 @@ jobs:
       - name: Build
         run: bun run build
 
-      - uses: actions/upload-pages-artifact@v3
+      # A pull request stops here. It gets the tests and the build, and it
+      # never touches the live site.
+      - if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v3
         with:
           path: dist
 
   deploy:
     needs: build
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
+    # One deploy at a time. A queued run waits instead of cancelling, so the
+    # last push always reaches the live site. The group holds the deploy
+    # alone, so a pull-request check never waits behind it.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

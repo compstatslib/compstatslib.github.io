@@ -154,6 +154,9 @@ function setAspect(index: number, value: number): void {
             @input="setAspect(index, slider($event))"
           />
         </label>
+        <!-- The workbench hangs its exits here, under the last control
+             (PLAN-008 Q1). A notebook cell passes nothing. -->
+        <slot name="under-controls" />
       </div>
       <div ref="surface" class="surface" :style="{ height: `${viewportHeight}px` }"></div>
       <p v-if="error" class="error">{{ error }}</p>

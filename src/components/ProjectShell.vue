@@ -3,12 +3,12 @@
 // the document. The root App remounts this component per project (:key), so
 // everything here — workspace, controllers — binds to one project database.
 // All state logic lives in the tested controllers; this file wires them up.
-import { onMounted, ref } from "vue";
+import { inject, onMounted, ref } from "vue";
 import { createWorkspace } from "../data/workspace";
 import { createNotebook } from "../notebook/notebook";
 import { createDatasetList } from "../data/useDatasets";
 import { createImportFlow } from "../data/importFlow";
-import { createPersistenceGuard } from "../data/persistence";
+import { StorageConsentKey } from "../data/persistence";
 import { demoDatasets, type DemoDataset } from "../data/demos";
 import type { ProjectEntry } from "../data/projects";
 import { exportProject, projectFileName, serializeProject } from "../data/projectFile";
@@ -43,9 +43,10 @@ const demos = demoDatasets();
 const drawerOpen = ref(true);
 const importing = ref(false);
 
-// First save of any kind asks the browser for durable storage (D2);
-// the answer is advisory, so the save never waits on it.
-const ensurePersisted = createPersistenceGuard();
+// The first write of any kind asks the reader about durable storage
+// (PLAN-008 Q2). The write waits for the answer, so the reader decides
+// before their work lands, and the app asks at most once.
+const consent = inject(StorageConsentKey)!;
 
 onMounted(async () => {
   await notebook.load();
@@ -75,20 +76,20 @@ async function startImport(file: File): Promise<void> {
 }
 
 async function commitImport(): Promise<void> {
-  void ensurePersisted();
+  await consent.ask();
   await importFlow.commit();
   await datasetList.refresh();
   importing.value = false;
 }
 
 async function addDemo(demo: DemoDataset): Promise<void> {
-  void ensurePersisted();
+  await consent.ask();
   await importFlow.commitDemo(demo);
   await datasetList.refresh();
 }
 
 async function addText(at?: number): Promise<void> {
-  void ensurePersisted();
+  await consent.ask();
   await notebook.addTextCell(at);
 }
 
@@ -98,7 +99,7 @@ async function addAnalysis(tool: ToolId, datasetId: string, at?: number): Promis
     ? datasetList.datasets.value.find((d) => d.id === datasetId)
     : undefined;
   if (definition.needsDataset && !dataset) return;
-  void ensurePersisted();
+  await consent.ask();
   await notebook.addAnalysisCell(
     tool,
     dataset?.id,
@@ -148,6 +149,7 @@ async function addAnalysis(tool: ToolId, datasetId: string, at?: number): Promis
               @create="emit('create')"
               @remove="emit('remove', $event)"
               @import-file="emit('importFile', $event)"
+              @storage="consent.reask()"
             />
             <button
               class="export"

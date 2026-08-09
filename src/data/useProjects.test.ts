@@ -23,12 +23,43 @@ function harness(prefs = new Map<string, string>()): Harness {
   return { switcher, registry, prefs };
 }
 
-test("init on a fresh install creates and opens one untitled project", async () => {
+test("init on a fresh install creates nothing and opens nothing", async () => {
+  // Only a notebook writes to disk, and only when the reader asks for one
+  // (PLAN-008 slice 3). A visitor who came to look at the gallery leaves no
+  // notebook behind.
   const { switcher } = harness();
   await switcher.init();
+  expect(switcher.projects.value).toEqual([]);
+  expect(switcher.current.value).toBeUndefined();
+});
+
+test("ensureNotebook creates one on demand and reuses the open one", async () => {
+  const { switcher } = harness();
+  await switcher.init();
+
+  const made = await switcher.ensureNotebook();
   expect(switcher.projects.value.length).toBe(1);
-  expect(switcher.current.value?.id).toBe(switcher.projects.value[0]!.id);
-  expect(switcher.current.value?.title).toBe("");
+  expect(made.id).toBe(switcher.projects.value[0]!.id);
+  expect(switcher.current.value?.id).toBe(made.id);
+  expect(made.title).toBe("");
+
+  const again = await switcher.ensureNotebook();
+  expect(again.id).toBe(made.id);
+  expect(switcher.projects.value.length).toBe(1);
+});
+
+test("ensureNotebook opens the most recent notebook rather than making a second", async () => {
+  // A reader who has notebooks but has opened none yet — a fresh tab on the
+  // gallery — gets the one they last used, not a new empty one.
+  const { switcher, registry } = harness();
+  await registry.create("A");
+  const b = await registry.create("B");
+  await switcher.init();
+  expect(switcher.current.value?.id).toBe(b.id);
+
+  const got = await switcher.ensureNotebook();
+  expect(got.id).toBe(b.id);
+  expect(switcher.projects.value.length).toBe(2);
 });
 
 test("init reopens the last-open project; a stale pref falls back to the most recent", async () => {
@@ -89,9 +120,10 @@ test("remove of the open project switches to the most recent remaining one", asy
 });
 
 test("remove of the last project opens a fresh blank one", async () => {
+  // The reader is inside the notebook view and has just deleted their last
+  // notebook, so the view needs one to show. This is not a first visit.
   const { switcher, registry } = harness();
-  await switcher.init();
-  const doomed = switcher.current.value!;
+  const doomed = await switcher.ensureNotebook();
   await switcher.remove(doomed.id);
   expect(switcher.projects.value.length).toBe(1);
   expect(switcher.current.value?.id).not.toBe(doomed.id);
@@ -101,7 +133,7 @@ test("remove of the last project opens a fresh blank one", async () => {
 
 test("setTitle writes through to the registry list and the current entry", async () => {
   const { switcher } = harness();
-  await switcher.init();
+  await switcher.ensureNotebook();
   await switcher.setTitle("Week 4");
   expect(switcher.current.value?.title).toBe("Week 4");
   expect(switcher.projects.value[0]!.title).toBe("Week 4");

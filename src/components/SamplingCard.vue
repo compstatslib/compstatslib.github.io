@@ -195,6 +195,9 @@ const picked = (event: Event): string =>
       <button class="action" @click="sample">Sample</button>
       <button class="action" @click="reset">Reset</button>
       <span class="readout">{{ counted }} collected: {{ collected }}</span>
+      <!-- The workbench hangs its exits here, under the last control
+           (PLAN-008 Q1). A notebook cell passes nothing. -->
+      <slot name="under-controls" />
     </div>
     <canvas ref="surface" class="surface"></canvas>
     <p v-if="error" class="error">{{ error }}</p>
