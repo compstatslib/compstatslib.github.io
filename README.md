@@ -1,4 +1,6 @@
-# compstats
+# CompStatsLib
+
+**Live at [compstatslib.github.io](https://compstatslib.github.io).**
 
 A browser-based interactive statistics workbench for teachers, students, and
 analysts, built on [`@compstats/core`](https://github.com/compstatslib/compstatslib-ts).
@@ -11,7 +13,7 @@ Everything runs client-side: data parsing, statistics, plotting, and storage
 
 ## Status
 
-Early development, not yet deployed. The app is a notebook-style document
+Early development, deployed. The app is a notebook-style document
 with a data drawer. All tool families of the library are available: 3D
 scatter and moderation surfaces, 2D regression / logit / PCA on your own
 data, click-to-add sandboxes, and four concept simulations. Work stays in
@@ -50,6 +52,23 @@ bun install --force   # back to the npm release
 ```
 
 Plain `bun install` does not undo the link: it keeps the symlink it finds.
+
+## Deployment
+
+A push to `main` builds the site and serves it at
+[compstatslib.github.io](https://compstatslib.github.io). The workflow is
+`.github/workflows/pages.yml`. It runs the tests and the build, then hands
+`dist/` to GitHub Pages as an artifact.
+
+The build never enters git history. `dist/` stays in `.gitignore`, and there is
+no `gh-pages` branch: the Pages source is GitHub Actions. To deploy again
+without a commit, run the Pages workflow from the Actions tab.
+
+The site has three pages. `/` holds the static landing and the app, which routes
+on the hash: `#/play` is the gallery, `#/play/<toolId>` is one tool, and
+`#/notebook` is the notebook. `/r/` and `/ts/` describe the two packages, and
+neither loads JavaScript. A hash never reaches the server, so every deep link
+works on a cold load with no `404.html`.
 
 ## License
 
