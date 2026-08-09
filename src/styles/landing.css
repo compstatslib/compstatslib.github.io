@@ -121,10 +121,12 @@
   max-width: 56ch;
 }
 
-/* The three doors (Q3). Each is a button over one line that says what that
-   door costs, so the install commands stay on the front page. */
-/* minmax(0, 1fr), not 1fr: a command with no spaces in it cannot wrap, and
-   under plain 1fr its column grows and the three doors stop matching. */
+/* The three doors (Q3, then Q21). Each is a button over one line that says
+   what is behind it. The install commands moved to the package pages.
+
+   minmax(0, 1fr), not 1fr: a word that cannot wrap, such as a command or a
+   long name, grows its column under plain 1fr, and the three doors stop
+   matching. */
 .landing-doors {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -160,24 +162,24 @@
 .landing-btn:hover {
   filter: brightness(0.97);
 }
+/* The line under a door. `text-wrap: balance` splits it into even lines at
+   whatever width the column has, so no <br> has to guess where the break
+   goes. A browser without it wraps the ordinary way.
+
+   The column direction is here for the other case: a gloss whose break is
+   deliberate writes one <span> per line, and the spans stack. Without it
+   they would sit side by side, because each child is a flex item. */
 .landing-gloss {
   font-size: var(--fs-sm);
   color: var(--ink2);
   text-align: center;
+  text-wrap: balance;
   line-height: 1.4;
   min-height: 34px;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-}
-.landing-gloss.cmd {
-  font-family: var(--font-mono);
-  font-size: var(--fs-xs);
-  overflow-wrap: break-word;
-  background: var(--fill-lite);
-  border: 1px solid var(--line-soft);
-  border-radius: 6px;
-  padding: 6px 8px;
 }
 .landing-fine {
   font-size: var(--fs-sm);
