@@ -59,40 +59,50 @@ export function isPopulationId(id: unknown): id is PopulationId {
   return POPULATION_CHOICES.some((choice) => choice.id === id);
 }
 
+// Each parameter below is exported, because the sampling tool derives the true
+// value of every statistic in every shape from them (PLAN-009). A number that
+// moved here and not there would put a false mark on the population panel, so
+// the two must read one set of parameters.
+
 /**
  * The spread of the normal behind the two skewed populations. Half a unit
  * leans the shape far enough to read, and keeps the right tail short enough
  * for a trimmed window to hold the peak.
  */
-const SKEW_SDLOG = 0.5;
+export const SKEW_SDLOG = 0.5;
 
 /** Where the left-skewed population mirrors the right-skewed one. */
-const SKEW_MIRROR = 4;
+export const SKEW_MIRROR = 4;
 
 /** The centers of the two bimodal peaks. */
-const BIMODAL_CENTERS = [4, -4] as const;
+export const BIMODAL_CENTERS = [4, -4] as const;
 
 /** The three multimodal peaks: center, spread, and share of the count. */
-const MULTIMODAL_PEAKS = [
+export const MULTIMODAL_PEAKS = [
   { mean: 0, sd: 0.6, share: 0.45 },
   { mean: 3, sd: 0.9, share: 0.3 },
   { mean: 7, sd: 0.5, share: 0.25 },
 ] as const;
 
 /** The range of the uniform population. */
-const UNIFORM_RANGE = { min: 0, max: 10 } as const;
+export const UNIFORM_RANGE = { min: 0, max: 10 } as const;
 
-/** Degrees of freedom of the heavy-tailed population. */
-const HEAVY_TAIL_DF = 2;
+/**
+ * Degrees of freedom of the heavy-tailed population.
+ *
+ * The sampling tool's closed forms for this shape are written for two degrees
+ * of freedom. Another value needs another derivation.
+ */
+export const HEAVY_TAIL_DF = 2;
 
 /**
  * How far a heavy-tailed draw may reach. A draw past this is thrown away and
  * drawn again, which touches about four values in ten thousand.
  */
-const HEAVY_TAIL_LIMIT = 30;
+export const HEAVY_TAIL_LIMIT = 30;
 
 /** How often each rating from 1 to 7 appears. The middle ones are common. */
-const RATING_SHARES: readonly number[] = [
+export const RATING_SHARES: readonly number[] = [
   0.05, 0.08, 0.12, 0.2, 0.25, 0.2, 0.1,
 ];
 
