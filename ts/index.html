@@ -50,8 +50,30 @@
       <div class="landing-scroll">
         <main class="landing-wrap">
           <section class="landing-hero">
-            <p class="landing-eyebrow">TypeScript / JavaScript package</p>
-            <h1 class="pkg-name">@compstats/core</h1>
+            <div class="pkg-head">
+              <img class="pkg-logo" src="../src/assets/typescript-logo.svg" alt="The TypeScript logo" />
+              <div>
+                <p class="landing-eyebrow">TypeScript / JavaScript package</p>
+                <h1 class="pkg-name">@compstats/core</h1>
+              </div>
+            </div>
+
+            <!-- The version and the download count come from shields.io,
+                 which reads npm. They are the only third-party requests this
+                 page makes, and they are images, so the page still runs no
+                 JavaScript. Each badge links to the thing it counts. -->
+            <p class="pkg-badges">
+              <a href="https://www.npmjs.com/package/@compstats/core">
+                <img src="https://img.shields.io/npm/v/@compstats/core" alt="The version of @compstats/core on npm" />
+              </a>
+              <a href="https://www.npmjs.com/package/@compstats/core">
+                <img src="https://img.shields.io/npm/dm/@compstats/core" alt="Monthly downloads of @compstats/core from npm" />
+              </a>
+              <a href="https://github.com/compstatslib/compstatslib-ts/blob/main/LICENSE">
+                <img src="https://img.shields.io/badge/license-MIT-blue" alt="The package is MIT licensed" />
+              </a>
+            </p>
+
             <p class="landing-lede">
               The browser port of the R package. The R original runs in RStudio.
               This one runs in a browser, with no R installation and no server.

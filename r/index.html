@@ -50,8 +50,30 @@
       <div class="landing-scroll">
         <main class="landing-wrap">
           <section class="landing-hero">
-            <p class="landing-eyebrow">R package</p>
-            <h1 class="pkg-name">compstatslib</h1>
+            <div class="pkg-head">
+              <img class="pkg-logo" src="../src/assets/r-logo.svg" alt="The R language logo" />
+              <div>
+                <p class="landing-eyebrow">R package</p>
+                <h1 class="pkg-name">compstatslib</h1>
+              </div>
+            </div>
+
+            <!-- The version and the download count come from r-pkg.org, which
+                 reads CRAN. They are the only third-party requests this page
+                 makes, and they are images, so the page still runs no
+                 JavaScript. Each badge links to the thing it counts. -->
+            <p class="pkg-badges">
+              <a href="https://cran.r-project.org/package=compstatslib">
+                <img src="https://www.r-pkg.org/badges/version/compstatslib" alt="The version of compstatslib on CRAN" />
+              </a>
+              <a href="https://cran.r-project.org/package=compstatslib">
+                <img src="https://cranlogs.r-pkg.org/badges/grand-total/compstatslib" alt="Total downloads of compstatslib from CRAN" />
+              </a>
+              <a href="https://github.com/compstatslib/compstatslib/blob/main/LICENSE">
+                <img src="https://img.shields.io/badge/license-MIT-blue" alt="The package is MIT licensed" />
+              </a>
+            </p>
+
             <p class="landing-lede">
               Interactive gadgets and plotting functions for data sets and
               statistical concepts, in two and three dimensions. It runs in
