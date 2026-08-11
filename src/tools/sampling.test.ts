@@ -1,16 +1,30 @@
 import { expect, test } from "bun:test";
-import { drawSamples, quantile, sd, seededRng } from "@compstats/core";
 import {
+  drawSamples,
+  mean,
+  meanAbsoluteDeviation,
+  median,
+  quantile,
+  sd,
+  seededRng,
+} from "@compstats/core";
+import {
+  POPULATION_TRUTHS,
   REPS_CHOICES,
   SAMPLE_SIZE_CHOICES,
   STATISTIC_CHOICES,
   defaultSamplingOptions,
+  samplingMark,
   samplingPopulation,
   samplingStatistic,
   sanitizeSamplingOptions,
   type StatisticId,
 } from "./sampling";
-import { POPULATION_CHOICES, type PopulationId } from "./populations";
+import {
+  POPULATION_CHOICES,
+  populationDraws,
+  type PopulationId,
+} from "./populations";
 
 test("defaults are a normal population, the mean, and the library's sizes", () => {
   expect(defaultSamplingOptions()).toEqual({
@@ -256,6 +270,116 @@ test("the Cauchy window is cut deeper than the other tailed shapes", () => {
   expect(window.max).toBeLessThan(8);
   expect(window.min).toBeLessThan(-5);
   expect(outside / values.length).toBeCloseTo(0.1, 2);
+});
+
+// PLAN-009. The library marks the chosen statistic on all three panels, and it
+// takes the population's true value from here. The value is a fact about the
+// shape, not about the bag of 100 000 values the tool samples from: the
+// arithmetic mean of that bag is a number even for the Cauchy, and a mark from
+// it would teach the opposite of the lesson.
+
+test("every population declares every statistic", () => {
+  for (const { id } of POPULATION_CHOICES) {
+    const truths = POPULATION_TRUTHS[id];
+    for (const { id: statistic } of STATISTIC_CHOICES) {
+      const value = truths[statistic];
+      expect(value === null || Number.isFinite(value)).toBe(true);
+    }
+  }
+});
+
+test("each declared value matches a large draw of its shape", () => {
+  // The declared values are closed forms, or a numeric solve where no closed
+  // form exists. This is the check on them, not their source. Each tolerance
+  // is the scatter of the measurement, not the accuracy of the claim.
+  const COUNT = 200000;
+  const SEED = 2026;
+  const measurers: Record<StatisticId, (values: number[]) => number> = {
+    mean,
+    median,
+    sd,
+    meanAbsDev: meanAbsoluteDeviation,
+  };
+  const tolerances: Partial<Record<PopulationId, Partial<Record<StatisticId, number>>>> =
+    {
+      // Almost no density sits near zero between the two bimodal peaks, so the
+      // measured median wanders far while the true one stays at zero.
+      bimodal: { median: 0.2 },
+      // A heavy tail unsettles the measured standard deviation itself: the
+      // draw's few extreme values move it, and a bigger draw finds more.
+      heavyTail: { sd: 0.05 },
+    };
+
+  for (const { id } of POPULATION_CHOICES) {
+    const values = populationDraws(id)(seededRng(SEED), COUNT);
+    for (const { id: statistic } of STATISTIC_CHOICES) {
+      const declared = POPULATION_TRUTHS[id][statistic];
+      if (declared === null) continue;
+      const tolerance = tolerances[id]?.[statistic] ?? 0.02;
+      expect(
+        Math.abs(declared - measurers[statistic](values)),
+      ).toBeLessThan(tolerance);
+    }
+  }
+});
+
+test("the Cauchy declares a median and nothing else", () => {
+  // This is the point of the feature. A standard Cauchy has no mean, no
+  // standard deviation and no mean absolute deviation, so the population panel
+  // draws no mark for those three and says so.
+  expect(POPULATION_TRUTHS.cauchy).toEqual({
+    mean: null,
+    median: 0,
+    sd: null,
+    meanAbsDev: null,
+  });
+});
+
+test("every declared value fits inside its population's frozen window", () => {
+  // The three panels share one window, frozen on the first draw. A mark
+  // outside it draws a caret instead of a line, which is right for a statistic
+  // that wandered and wrong for a fact about the shape.
+  for (const { id } of POPULATION_CHOICES) {
+    const { window } = samplingPopulation(id);
+    const center = POPULATION_TRUTHS[id].mean;
+    for (const choice of STATISTIC_CHOICES) {
+      const declared = POPULATION_TRUTHS[id][choice.id];
+      if (declared === null) continue;
+      // A spread draws as a span around the mean, so the span is what has to
+      // fit, not the distance on its own.
+      const reach =
+        choice.kind === "spread" && center !== null
+          ? [center - declared, center + declared]
+          : [declared];
+      for (const value of reach) {
+        expect(value).toBeGreaterThanOrEqual(window.min);
+        expect(value).toBeLessThanOrEqual(window.max);
+      }
+    }
+  }
+});
+
+test("the mark carries the kind, the value, the center and the word", () => {
+  expect(samplingMark("normal", "mean")).toEqual({
+    kind: "location",
+    populationValue: 0,
+    populationCenter: 0,
+    label: "mean",
+  });
+  // A spread hangs from the population's mean.
+  expect(samplingMark("uniform", "sd")).toEqual({
+    kind: "spread",
+    populationValue: 10 / Math.sqrt(12),
+    populationCenter: 5,
+    label: "standard deviation",
+  });
+  // The Cauchy has no mean to hang anything from, and no spread to hang.
+  expect(samplingMark("cauchy", "sd")).toEqual({
+    kind: "spread",
+    populationValue: null,
+    populationCenter: null,
+    label: "standard deviation",
+  });
 });
 
 test("only the Cauchy population freezes the density grid", () => {

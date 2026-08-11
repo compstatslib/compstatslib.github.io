@@ -16,6 +16,7 @@ import {
   REPS_CHOICES,
   SAMPLE_SIZE_CHOICES,
   STATISTIC_CHOICES,
+  samplingMark,
   samplingPopulation,
   samplingStatistic,
   sanitizeSamplingOptions,
@@ -79,7 +80,7 @@ function startingState(): SamplingState {
 function repaint() {
   const canvas = sized();
   if (canvas === null) return;
-  const { population, sampleSize } = card.options.value;
+  const { population, statistic, sampleSize } = card.options.value;
   try {
     const shape = samplingPopulation(population);
     plotSampling(canvas, shape.values, {
@@ -87,6 +88,7 @@ function repaint() {
       reps: 0,
       state: startingState(),
       densityWindow: shape.densityWindow,
+      mark: samplingMark(population, statistic),
     });
     error.value = null;
   } catch (cause) {
@@ -106,6 +108,9 @@ async function sample() {
       theta: samplingStatistic(statistic),
       state: startingState(),
       densityWindow: shape.densityWindow,
+      // PLAN-009. The app owns the shapes, so the app says what is true of
+      // them. The library computes the other two marks from what it drew.
+      mark: samplingMark(population, statistic),
     });
     collected.value = result.state.sampleTheta.length;
     error.value = null;

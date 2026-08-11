@@ -2,13 +2,21 @@ import {
   mean,
   meanAbsoluteDeviation,
   median,
+  normalCdf,
   quantiles,
   sd,
   seededRng,
 } from "@compstats/core";
-import type { SamplingState } from "@compstats/core";
+import type { SamplingMarkOptions, SamplingState } from "@compstats/core";
 import {
+  BIMODAL_CENTERS,
+  HEAVY_TAIL_LIMIT,
+  MULTIMODAL_PEAKS,
   RATING_COUNT,
+  RATING_SHARES,
+  SKEW_MIRROR,
+  SKEW_SDLOG,
+  UNIFORM_RANGE,
   isPopulationId,
   populationDraws,
   type PopulationId,
@@ -47,6 +55,15 @@ export interface StatisticChoice {
   readonly label: string;
   /** How the readout counts them: "sample medians". */
   readonly counted: string;
+  /**
+   * A place on the axis, or a distance from a center (PLAN-009).
+   *
+   * A place marks a panel with a line. A distance drawn as a place says
+   * nothing, so a spread marks the first two panels with a span around a mean.
+   */
+  readonly kind: "location" | "spread";
+  /** The singular word the mark note uses: "no true mean". */
+  readonly singular: string;
 }
 
 /**
@@ -57,17 +74,33 @@ export interface StatisticChoice {
  * *median* absolute deviation, so the abbreviation names two statistics.
  */
 export const STATISTIC_CHOICES: readonly StatisticChoice[] = [
-  { id: "mean", label: "Mean", counted: "sample means" },
-  { id: "median", label: "Median", counted: "sample medians" },
+  {
+    id: "mean",
+    label: "Mean",
+    counted: "sample means",
+    kind: "location",
+    singular: "mean",
+  },
+  {
+    id: "median",
+    label: "Median",
+    counted: "sample medians",
+    kind: "location",
+    singular: "median",
+  },
   {
     id: "sd",
     label: "Standard deviation",
     counted: "sample standard deviations",
+    kind: "spread",
+    singular: "standard deviation",
   },
   {
     id: "meanAbsDev",
     label: "Mean absolute deviation",
     counted: "sample mean absolute deviations",
+    kind: "spread",
+    singular: "mean absolute deviation",
   },
 ];
 
@@ -249,6 +282,251 @@ const POPULATION_WINDOWS: Record<
   // narrows tenfold from a sample of 10 to one of 1000.
   cauchy: (values) => ({ ...trimmed(0.05)(values), densityWindow: "frozen" }),
 };
+
+/** The true value of each statistic in one population. Null where none is. */
+export type PopulationTruths = Record<StatisticId, number | null>;
+
+/**
+ * What is true of each shape, for the mark on the population panel (PLAN-009).
+ *
+ * These are facts about the shape, not about the bag of 100 000 values the
+ * tool samples from. The arithmetic mean of the Cauchy bag is a number, and
+ * the sampling distribution of the sample mean does center on it, but the
+ * Cauchy has no mean. A mark taken from the bag would teach the opposite of
+ * the lesson, so the Cauchy declares null and the panel writes `no true mean`.
+ *
+ * Every cell is a closed form, except the multimodal median, which has none
+ * and comes from a numeric solve. Each cell says which it is. The parameters
+ * come from `populations.ts`, which owns the shapes, and
+ * `sampling.test.ts` checks every cell against a large draw.
+ *
+ * The table sits here rather than in `populations.ts` for the reason the
+ * window table does: `populations.ts` is shared with the CI-coverage tool,
+ * which marks nothing.
+ */
+export const POPULATION_TRUTHS: Record<PopulationId, PopulationTruths> = {
+  // Closed forms. The standard normal: E|Z| is sqrt(2 / pi).
+  normal: {
+    mean: 0,
+    median: 0,
+    sd: 1,
+    meanAbsDev: Math.sqrt(2 / Math.PI),
+  },
+  // Closed forms for the lognormal with meanlog 0. Its median is exp(0) = 1,
+  // and E|X - EX| is 2 * EX * (2 * Phi(sdlog / 2) - 1).
+  rightSkew: {
+    mean: lognormalMean(),
+    median: 1,
+    sd: lognormalSd(),
+    meanAbsDev: lognormalMeanAbsDev(),
+  },
+  // The mirror at SKEW_MIRROR. A mirror moves a place and leaves a distance.
+  leftSkew: {
+    mean: SKEW_MIRROR - lognormalMean(),
+    median: SKEW_MIRROR - 1,
+    sd: lognormalSd(),
+    meanAbsDev: lognormalMeanAbsDev(),
+  },
+  // Closed forms for a half-and-half mix of two unit normals at +/- 4. The
+  // mean and the median are 0 by symmetry, and the variance is 1 + 4^2.
+  bimodal: {
+    mean: 0,
+    median: 0,
+    sd: Math.sqrt(1 + BIMODAL_CENTERS[0] ** 2),
+    meanAbsDev: foldedNormalMean(BIMODAL_CENTERS[0], 1, 0),
+  },
+  // Closed forms from the mixture, except the median: a mixture CDF has no
+  // closed inverse. That number is the bisection root of the mixture CDF at
+  // 0.5, to sixteen digits.
+  multimodal: {
+    mean: mixtureMean(),
+    median: 2.1303583973537625,
+    sd: mixtureSd(),
+    meanAbsDev: mixtureMeanAbsDev(),
+  },
+  // Closed forms for the uniform on [min, max]: the range over sqrt(12), and
+  // a quarter of the range.
+  uniform: {
+    mean: (UNIFORM_RANGE.min + UNIFORM_RANGE.max) / 2,
+    median: (UNIFORM_RANGE.min + UNIFORM_RANGE.max) / 2,
+    sd: (UNIFORM_RANGE.max - UNIFORM_RANGE.min) / Math.sqrt(12),
+    meanAbsDev: (UNIFORM_RANGE.max - UNIFORM_RANGE.min) / 4,
+  },
+  // Closed forms for Student t on two degrees of freedom, cut at the limit.
+  // The cut is what makes the two spreads exist: the untruncated shape has no
+  // variance at all. The mean and the median are 0 by symmetry.
+  heavyTail: {
+    mean: 0,
+    median: 0,
+    sd: Math.sqrt(truncatedTVariance()),
+    meanAbsDev: truncatedTMeanAbsDev(),
+  },
+  // Exact sums over the share vector: the ratings population is a bag of whole
+  // values in known shares, so every one of the four comes out of it.
+  ratings: {
+    mean: ratingMean(),
+    median: ratingMedian(),
+    sd: ratingSd(),
+    meanAbsDev: ratingMeanAbsDev(),
+  },
+  // The point of the feature. A standard Cauchy has no mean, so it has no
+  // standard deviation and no mean absolute deviation either. Its median is 0.
+  cauchy: { mean: null, median: 0, sd: null, meanAbsDev: null },
+};
+
+/**
+ * What the library needs to mark the chosen statistic on all three panels.
+ *
+ * A spread hangs from the population's mean, which is null for a shape that
+ * has none. The library then draws no span, which is right: a span at an
+ * invented center would say something this table does not.
+ *
+ * @param population Which shape the samples come from.
+ * @param statistic Which statistic each sample gives up.
+ * @returns The mark option to pass to `plotSampling`.
+ */
+export function samplingMark(
+  population: PopulationId,
+  statistic: StatisticId,
+): SamplingMarkOptions {
+  const truths = POPULATION_TRUTHS[population];
+  const choice = STATISTIC_CHOICES.find(
+    (row) => row.id === statistic,
+  ) as StatisticChoice;
+  return {
+    kind: choice.kind,
+    populationValue: truths[statistic],
+    populationCenter: truths.mean,
+    label: choice.singular,
+  };
+}
+
+/** The mean of the lognormal behind the two skewed shapes: exp(sdlog^2 / 2). */
+function lognormalMean(): number {
+  return Math.exp(SKEW_SDLOG ** 2 / 2);
+}
+
+/** Its standard deviation: sqrt(exp(sdlog^2) - 1) times its mean. */
+function lognormalSd(): number {
+  return Math.sqrt(Math.exp(SKEW_SDLOG ** 2) - 1) * lognormalMean();
+}
+
+/** Its mean absolute deviation: 2 * mean * (2 * Phi(sdlog / 2) - 1). */
+function lognormalMeanAbsDev(): number {
+  return 2 * lognormalMean() * (2 * normalCdf(SKEW_SDLOG / 2) - 1);
+}
+
+/**
+ * E|X - c| for X drawn from one normal peak.
+ *
+ * With d = (c - mu) / sigma, it is sigma * (2 * phi(d) + d * (2 * Phi(d) - 1)).
+ * At c = mu this reduces to sigma * sqrt(2 / pi), the half-normal mean.
+ */
+function foldedNormalMean(mu: number, sigma: number, c: number): number {
+  const d = (c - mu) / sigma;
+  const density = Math.exp(-(d ** 2) / 2) / Math.sqrt(2 * Math.PI);
+  return sigma * (2 * density + d * (2 * normalCdf(d) - 1));
+}
+
+/** The mean of the multimodal mixture: the shares weigh the peak centers. */
+function mixtureMean(): number {
+  return MULTIMODAL_PEAKS.reduce(
+    (total, peak) => total + peak.share * peak.mean,
+    0,
+  );
+}
+
+/**
+ * Its standard deviation. A mixture's second moment is the weighted sum of
+ * each peak's, and the variance is that sum less the square of the mean.
+ */
+function mixtureSd(): number {
+  const second = MULTIMODAL_PEAKS.reduce(
+    (total, peak) => total + peak.share * (peak.sd ** 2 + peak.mean ** 2),
+    0,
+  );
+  return Math.sqrt(second - mixtureMean() ** 2);
+}
+
+/** Its mean absolute deviation: the shares weigh each peak's own. */
+function mixtureMeanAbsDev(): number {
+  const center = mixtureMean();
+  return MULTIMODAL_PEAKS.reduce(
+    (total, peak) =>
+      total + peak.share * foldedNormalMean(peak.mean, peak.sd, center),
+    0,
+  );
+}
+
+/**
+ * The share of a Student t on two degrees of freedom that the cut keeps.
+ *
+ * That shape has the closed CDF F(x) = (1 + x / sqrt(x^2 + 2)) / 2, so the
+ * share inside the cut is the limit over sqrt(limit^2 + 2).
+ */
+function truncatedTShare(): number {
+  return HEAVY_TAIL_LIMIT / Math.sqrt(HEAVY_TAIL_LIMIT ** 2 + 2);
+}
+
+/**
+ * The variance of that cut shape.
+ *
+ * The integral of x^2 f(x) has the closed form 2 * (ln(sec + tan) - sin) under
+ * x = sqrt(2) tan(theta), and the cut share normalizes it. Its mean is 0, so
+ * the second moment is the variance.
+ */
+function truncatedTVariance(): number {
+  const secant = Math.sqrt(1 + HEAVY_TAIL_LIMIT ** 2 / 2);
+  const tangent = HEAVY_TAIL_LIMIT / Math.SQRT2;
+  const sine = HEAVY_TAIL_LIMIT / Math.sqrt(HEAVY_TAIL_LIMIT ** 2 + 2);
+  return (2 * (Math.log(secant + tangent) - sine)) / truncatedTShare();
+}
+
+/** Its mean absolute deviation, which is E|X| because its mean is 0. */
+function truncatedTMeanAbsDev(): number {
+  const reach = 1 - 1 / Math.sqrt(1 + HEAVY_TAIL_LIMIT ** 2 / 2);
+  return (Math.SQRT2 * reach) / truncatedTShare();
+}
+
+/** The mean rating: the shares weigh the ratings 1 to 7. */
+function ratingMean(): number {
+  return RATING_SHARES.reduce(
+    (total, share, index) => total + share * (index + 1),
+    0,
+  );
+}
+
+/** The middle rating: the first one whose share carries the count past half. */
+function ratingMedian(): number {
+  let below = 0;
+  for (const [index, share] of RATING_SHARES.entries()) {
+    below += share;
+    if (below >= 0.5) {
+      return index + 1;
+    }
+  }
+  return RATING_COUNT;
+}
+
+/** The spread of the ratings, from the shares. */
+function ratingSd(): number {
+  const center = ratingMean();
+  return Math.sqrt(
+    RATING_SHARES.reduce(
+      (total, share, index) => total + share * (index + 1 - center) ** 2,
+      0,
+    ),
+  );
+}
+
+/** Their mean absolute deviation, from the shares. */
+function ratingMeanAbsDev(): number {
+  const center = ratingMean();
+  return RATING_SHARES.reduce(
+    (total, share, index) => total + share * Math.abs(index + 1 - center),
+    0,
+  );
+}
 
 /** Take the window from the range of the values, as the library would. */
 function spanning(values: readonly number[]): Population {
